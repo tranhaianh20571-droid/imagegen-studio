@@ -1,5 +1,5 @@
 {
-  "name": "imagegen-studio-market",
+  "name": "local-imagegen-market",
   "plugins": [
     {
       "name": "imagegen-studio",

@@ -815,27 +815,32 @@ test("explicit collage prompts remain unchanged for single and multi-image jobs"
 });
 
 test("submission returns before the upstream finishes and wait_images supports running snapshots", async () => {
-  await withServer({ onGeneration: async () => { await sleep(500); } }, async ({ client, provider }) => {
+  let releaseUpstream;
+  const upstreamGate = new Promise((resolve) => { releaseUpstream = resolve; });
+  await withServer({ onGeneration: () => upstreamGate }, async ({ client, provider }) => {
     await initialize(client);
-    const started = performance.now();
-    const submission = await client.request("tools/call", {
-      name: "generate_image",
-      arguments: { prompt: "slow upstream" },
-    });
-    const elapsed = performance.now() - started;
-    assert.ok(elapsed < 100, `submission took ${elapsed.toFixed(1)} ms`);
-    assert.equal(submission.structuredContent.status, "running");
+    let jobId;
+    try {
+      const submission = await client.request("tools/call", {
+        name: "generate_image",
+        arguments: { prompt: "slow upstream" },
+      });
+      jobId = submission.structuredContent.job_id;
+      assert.equal(submission.structuredContent.status, "running");
 
-    const running = await client.request("tools/call", {
-      name: "wait_images",
-      arguments: { job_id: submission.structuredContent.job_id, timeout_s: 0 },
-    });
-    assert.equal(running.structuredContent.status, "running");
-    assert.equal(running.structuredContent.pending, 1);
+      const running = await client.request("tools/call", {
+        name: "wait_images",
+        arguments: { job_id: jobId, timeout_s: 0 },
+      });
+      assert.equal(running.structuredContent.status, "running");
+      assert.equal(running.structuredContent.pending, 1);
+    } finally {
+      releaseUpstream();
+    }
 
     const finished = await client.request("tools/call", {
       name: "wait_images",
-      arguments: { job_id: submission.structuredContent.job_id },
+      arguments: { job_id: jobId },
     });
     assert.equal(finished.isError, undefined);
     assert.equal(finished.structuredContent.count, 1);
