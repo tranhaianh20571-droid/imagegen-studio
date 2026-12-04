@@ -133,7 +133,7 @@ test("plugin.json matches marketplace.json on identity and local source", async 
   assert.equal(plugin.version, "0.2.8");
   assert.equal(entry.version, "0.2.8", "marketplace version must equal plugin.json version");
   assert.equal(entry.version, plugin.version, "marketplace version must equal plugin.json version");
-  assert.equal(entry.source, `./${PLUGIN_NAME}`);
+  assert.equal(entry.source, MARKETPLACE_PATH === PARENT_MARKETPLACE_PATH ? `./${PLUGIN_NAME}` : "./");
   assert.equal(resolve(dirname(MARKETPLACE_PATH), entry.source), PLUGIN_ROOT);
   assert.ok(!isAbsolute(entry.source), "marketplace source must stay relative");
   assert.equal(entry.category, "productivity");

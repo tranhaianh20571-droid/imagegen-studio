@@ -1335,11 +1335,27 @@ test("n>1 partial 503 fallback preserves per-asset model labels", async () => {
 test("restart preserves a settled failure's code and message", async () => {
   await withServer({
     onGeneration: () => ({ status: 429, json: { error: { message: "quota exhausted before generation" } } }),
-  }, async ({ client, restart, provider }) => {
+  }, async ({ client, restart, provider, pluginData }) => {
     await initialize(client);
     const { submission, response } = await submitAndWait(client, "generate_image", { prompt: "settled failure" });
     const job_id = submission.structuredContent.job_id;
     assert.equal(response.structuredContent.error.code, "RATE_LIMIT");
+
+    // Snapshot persistence is fire-and-forget; wait until the settled state is
+    // durable before simulating an immediate process restart.
+    let savedStatus = null;
+    for (let attempt = 0; attempt < 100 && savedStatus !== "failed"; attempt += 1) {
+      const db = new DatabaseSync(join(pluginData, "assets.sqlite"));
+      try {
+        savedStatus = db.prepare("SELECT status FROM jobs WHERE id = ?").get(job_id)?.status || null;
+      } catch (error) {
+        if (!/locked|busy/i.test(error.message)) throw error;
+      } finally {
+        db.close();
+      }
+      if (savedStatus !== "failed") await sleep(20);
+    }
+    assert.equal(savedStatus, "failed");
 
     const restarted = await restart();
     const after = await restarted.request("tools/call", { name: "wait_images", arguments: { job_id } });
@@ -1712,11 +1728,15 @@ test("submitted jobs are mirrored into the plugin-data snapshot table", async ()
     // The snapshot is written fire-and-forget, so poll briefly for the final state.
     let row = null;
     for (let attempt = 0; attempt < 100 && !(row && row.status === "done"); attempt += 1) {
-      const db = new DatabaseSync(join(pluginData, "assets.sqlite"));
       try {
-        row = db.prepare("SELECT status, payload FROM jobs WHERE id = ?").get(jobId) || null;
-      } finally {
-        db.close();
+        const db = new DatabaseSync(join(pluginData, "assets.sqlite"));
+        try {
+          row = db.prepare("SELECT status, payload FROM jobs WHERE id = ?").get(jobId) || null;
+        } finally {
+          db.close();
+        }
+      } catch (error) {
+        if (!/locked|busy/i.test(error.message)) throw error;
       }
       if (!(row && row.status === "done")) await sleep(20);
     }
