@@ -1,0 +1,2334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>生图画廊</title>
+<style>
+  :root{
+    color-scheme: light;
+    --ig-bg: var(--color-background-secondary, #ffffff);
+    --ig-panel: var(--color-background-primary, #f7f7f9);
+    --ig-fg: var(--color-text-primary, #1d1f24);
+    --ig-fg2: var(--color-text-secondary, #5a5f6a);
+    --ig-fg3: var(--color-text-tertiary, #8b919c);
+    --ig-border: var(--color-border-primary, rgba(18,20,24,.10));
+    --ig-border-strong: var(--color-border-secondary, rgba(18,20,24,.18));
+    --ig-surface: var(--color-background-tertiary, rgba(18,20,24,.045));
+    --ig-hover: var(--color-background-ghost, rgba(18,20,24,.07));
+    --ig-accent: var(--color-text-info, #2563eb);
+    --ig-accent-bg: var(--color-background-info, rgba(37,99,235,.10));
+    --ig-accent-fg: #ffffff;
+    --ig-warn: var(--color-text-warning, #8a6100);
+    --ig-warn-bg: var(--color-background-warning, rgba(138,97,0,.10));
+    --ig-danger: var(--color-text-danger, #b42323);
+    --ig-danger-bg: var(--color-background-danger, rgba(180,35,35,.09));
+    --ig-ok: var(--color-text-success, #1a7f37);
+    --ig-check: rgba(128,128,128,.10);
+    --ig-media-bg: rgba(128,128,128,.045);
+    --ig-radius: 12px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ig-bg: var(--color-background-secondary, #1f2023);
+    --ig-panel: var(--color-background-primary, #17181a);
+    --ig-fg: var(--color-text-primary, #e5e7eb);
+    --ig-fg2: var(--color-text-secondary, rgba(229,231,235,.66));
+    --ig-fg3: var(--color-text-tertiary, rgba(229,231,235,.40));
+    --ig-border: var(--color-border-primary, rgba(255,255,255,.10));
+    --ig-border-strong: var(--color-border-secondary, rgba(255,255,255,.20));
+    --ig-surface: var(--color-background-tertiary, rgba(255,255,255,.06));
+    --ig-hover: var(--color-background-ghost, rgba(255,255,255,.09));
+    --ig-accent: var(--color-text-info, #7aa7ff);
+    --ig-accent-bg: var(--color-background-info, rgba(122,167,255,.16));
+    --ig-accent-fg: #0c1524;
+    --ig-warn: var(--color-text-warning, #e0b352);
+    --ig-warn-bg: var(--color-background-warning, rgba(224,179,82,.14));
+    --ig-danger: var(--color-text-danger, #ff8f8f);
+    --ig-danger-bg: var(--color-background-danger, rgba(255,143,143,.12));
+    --ig-ok: var(--color-text-success, #6fd08c);
+    --ig-check: rgba(255,255,255,.055);
+    --ig-media-bg: rgba(255,255,255,.025);
+  }
+  @media (prefers-color-scheme: dark){
+    body{background:#1f2023}
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  html{background:var(--ig-bg)}
+  body{
+    margin:0;display:flex;flex-direction:column;overflow:hidden;
+    background:var(--ig-bg);color:var(--ig-fg);
+    font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--ig-accent);outline-offset:1px}
+
+  .btn{
+    appearance:none;border:1px solid var(--ig-border);background:var(--ig-surface);
+    color:var(--ig-fg);height:26px;padding:0 9px;border-radius:8px;
+    font-size:11.5px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;
+    justify-content:center;gap:4px;white-space:nowrap;
+    transition:background .12s,border-color .12s,opacity .12s;
+  }
+  .btn:hover{background:var(--ig-hover);border-color:var(--ig-border-strong)}
+  .btn:disabled{opacity:.42;cursor:not-allowed}
+  .btn[hidden]{display:none}
+  .btn.primary{background:var(--ig-accent-bg);border-color:transparent;color:var(--ig-accent);font-weight:600}
+  .btn.danger{color:var(--ig-danger)}
+  .btn.active{background:var(--ig-accent-bg);border-color:transparent;color:var(--ig-accent);font-weight:600}
+  .link{appearance:none;border:0;background:none;color:var(--ig-fg3);font-size:11px;cursor:pointer;padding:2px 4px;border-radius:5px}
+  .link:hover{color:var(--ig-fg);background:var(--ig-hover)}
+  .link:disabled{opacity:.4;cursor:default}
+
+  .g-hd{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;flex:none}
+  .g-title{display:flex;align-items:center;gap:7px;min-width:0}
+  .g-title .dot{width:7px;height:7px;border-radius:50%;background:var(--ig-ok);flex:none}
+  .g-title .dot.error{background:var(--ig-danger)}
+  .g-title h1{font-size:13.5px;font-weight:600;margin:0;letter-spacing:.01em;white-space:nowrap}
+  .g-count{font-size:11px;color:var(--ig-fg3);background:var(--ig-surface);border-radius:20px;padding:2px 7px;font-variant-numeric:tabular-nums}
+  .g-hd .spacer{flex:1}
+  #btnRefresh,#btnSettings,#btnManage{flex:none}
+
+  .g-settings{
+    flex:none;max-height:52vh;overflow:auto;padding:12px 14px;border-bottom:1px solid var(--ig-border);
+    background:var(--ig-panel);
+  }
+  .g-settings[hidden]{display:none}
+  .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+  .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .field.full{grid-column:1/-1}
+  .field > label,.field > span:first-child{font-size:11px;color:var(--ig-fg2);font-weight:500}
+  .field input,.field select{
+    width:100%;height:29px;border-radius:7px;border:1px solid var(--ig-border);
+    background:var(--ig-surface);padding:0 8px;font-size:11.5px;color:var(--ig-fg);outline:none;
+  }
+  .field select{color-scheme:light}
+  :root[data-theme="dark"] .field select{color-scheme:dark}
+  .field select option,.field select optgroup{
+    background:var(--ig-panel);color:var(--ig-fg);
+  }
+  .field select option:checked,.field select option:hover{
+    background:var(--ig-accent-bg);color:var(--ig-accent);
+  }
+  .field input:focus,.field select:focus{border-color:var(--ig-accent);box-shadow:0 0 0 2px var(--ig-accent-bg)}
+  .field input:disabled,.field select:disabled{opacity:.6;cursor:not-allowed}
+  .field-note{font-size:10px;color:var(--ig-fg3);line-height:1.4;overflow-wrap:anywhere}
+  .field-note.overridden{color:var(--ig-warn)}
+  .key-line{display:flex;gap:6px;align-items:center}
+  .key-line input{flex:1;min-width:0}
+  .key-line .btn{height:29px}
+  .settings-actions{display:flex;gap:7px;align-items:center;margin-top:11px;flex-wrap:wrap}
+  .settings-status{font-size:10.5px;color:var(--ig-fg2);line-height:1.5;margin-top:7px;overflow-wrap:anywhere}
+  .settings-status.error{color:var(--ig-danger)}
+  .settings-status.ok{color:var(--ig-ok)}
+
+  .g-controls{padding:0 14px 10px;display:flex;flex-direction:column;gap:8px;flex:none;border-bottom:1px solid var(--ig-border)}
+  .search input{
+    width:100%;height:30px;border-radius:8px;border:1px solid var(--ig-border);
+    background:var(--ig-surface);padding:0 10px;font-size:12px;color:var(--ig-fg);
+    appearance:none;outline:none;
+  }
+  .search input::placeholder{color:var(--ig-fg3)}
+  .search input:focus{border-color:var(--ig-accent);box-shadow:0 0 0 2px var(--ig-accent-bg)}
+  .chips{display:flex;gap:5px;flex-wrap:wrap}
+  .chip-tab{
+    appearance:none;border:1px solid transparent;background:var(--ig-surface);color:var(--ig-fg2);
+    height:24px;padding:0 9px;border-radius:20px;font-size:11px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;transition:background .12s,color .12s;
+  }
+  .chip-tab b{font-weight:500;color:var(--ig-fg3);font-size:10px;font-variant-numeric:tabular-nums}
+  .chip-tab:hover{background:var(--ig-hover)}
+  .chip-tab.active{background:var(--ig-accent-bg);color:var(--ig-accent);border-color:transparent;font-weight:500}
+  .chip-tab.active b{color:var(--ig-accent)}
+
+  .g-body{flex:1;min-height:0;overflow:auto;padding:12px 14px 18px;overscroll-behavior:contain}
+  .g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;align-items:start}
+  .gcard{
+    border:1px solid var(--ig-border);border-radius:var(--ig-radius);background:var(--ig-panel);
+    overflow:hidden;cursor:pointer;position:relative;display:flex;flex-direction:column;min-width:0;
+    transition:border-color .12s,box-shadow .12s,transform .12s;
+  }
+  .gcard:hover{border-color:var(--ig-border-strong);box-shadow:0 3px 10px rgba(0,0,0,.06)}
+  .gcard:focus-visible{outline:2px solid var(--ig-accent);outline-offset:1px}
+  .gcard.selected{border-color:var(--ig-accent);box-shadow:0 0 0 1px var(--ig-accent) inset}
+  .gthumb{
+    position:relative;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;background-color:var(--ig-media-bg);
+    background-image:
+      linear-gradient(45deg,var(--ig-check) 25%,transparent 25%,transparent 75%,var(--ig-check) 75%),
+      linear-gradient(45deg,var(--ig-check) 25%,transparent 25%,transparent 75%,var(--ig-check) 75%);
+    background-size:14px 14px;background-position:0 0,7px 7px;
+  }
+  .gthumb img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+  .gthumb .spinner{position:absolute}
+  .gthumb-err{font-size:10.5px;color:var(--ig-danger);text-align:center;padding:6px}
+  .gbadge{position:absolute;left:6px;top:6px;display:flex;gap:3px;flex-wrap:wrap;max-width:calc(100% - 34px);pointer-events:none}
+  .gfmt{
+    font-size:9.5px;line-height:1;padding:3px 5px;border-radius:4px;letter-spacing:.04em;
+    background:rgba(16,18,22,.62);color:#fff;backdrop-filter:blur(4px);white-space:nowrap;
+  }
+  .gorder{
+    position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:50%;
+    background:var(--ig-accent);color:var(--ig-accent-fg);font-size:10.5px;font-weight:700;
+    display:none;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);
+  }
+  .gcard.selected .gorder{display:flex}
+  .gmeta{padding:7px 8px 4px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .gprompt{
+    font-size:11px;line-height:1.4;color:var(--ig-fg);min-height:2.8em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    word-break:break-word;
+  }
+  .gprompt.empty{color:var(--ig-fg3);font-style:italic}
+  .gsub{font-size:10px;color:var(--ig-fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .gacts{display:flex;gap:4px;padding:2px 8px 8px;margin-top:auto}
+  .gacts .btn{height:22px;font-size:10.5px;padding:0 7px;border-radius:6px}
+  .gacts .btn.remove{color:var(--ig-danger)}
+  .gacts .btn.confirm{background:var(--ig-danger-bg);color:var(--ig-danger);border-color:transparent}
+
+  .g-empty{
+    border:1px dashed var(--ig-border);border-radius:12px;padding:30px 16px;
+    text-align:center;color:var(--ig-fg2);display:flex;flex-direction:column;
+    align-items:center;gap:8px;margin-top:12px;
+  }
+  .g-empty .t{font-size:12.5px;display:flex;align-items:center;gap:8px}
+  .g-empty .s{font-size:11px;color:var(--ig-fg3);line-height:1.55;max-width:280px}
+  .g-empty.err .t{color:var(--ig-danger)}
+  .g-more{display:flex;justify-content:center;padding:16px 0 4px}
+  .g-more .btn{min-width:120px;height:30px}
+
+  .g-sel{
+    flex:none;border-top:1px solid var(--ig-border);background:var(--ig-panel);
+    padding:9px 14px 11px;display:flex;flex-direction:column;gap:7px;
+  }
+  .sel-line{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ig-fg2)}
+  .sel-line .spacer{flex:1}
+  .sel-actions{display:flex;flex-wrap:wrap;gap:7px}
+  .sel-actions .btn{flex:1 0 82px;height:30px;font-size:11.5px}
+  .sel-hint{font-size:10px;color:var(--ig-fg3);text-align:center}
+
+  .spinner{width:13px;height:13px;border-radius:50%;border:2px solid var(--ig-border-strong);border-top-color:var(--ig-accent);animation:igspin .8s linear infinite;flex:none;display:inline-block}
+
+  #toasts{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;max-width:92vw}
+  .toast{
+    background:rgba(24,25,29,.94);color:#fff;padding:7px 12px;border-radius:9px;
+    font-size:11.5px;box-shadow:0 6px 20px rgba(0,0,0,.28);
+    opacity:0;transform:translateY(4px);transition:opacity .16s,transform .16s;
+    max-width:100%;word-break:break-all;text-align:center;
+  }
+  .toast.in{opacity:1;transform:none}
+
+  .modal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,9,11,.62)}
+  .modal[hidden]{display:none}
+  .modal-box{
+    width:min(380px,100%);border:1px solid var(--ig-border-strong);border-radius:14px;
+    background:var(--ig-panel);box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px;
+  }
+  .modal-box h2{font-size:14px;margin:0 0 8px}
+  .modal-box p{font-size:12px;line-height:1.65;margin:0;color:var(--ig-fg2)}
+  .modal-box .warning{margin-top:9px;color:var(--ig-danger);font-size:11.5px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .modal-actions .btn{height:29px;min-width:74px}
+
+  @media (max-width:520px){
+    .settings-grid{grid-template-columns:minmax(0,1fr)}
+    .field.full{grid-column:auto}
+    .g-hd{flex-wrap:wrap}
+  }
+
+  @keyframes igspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+  <header class="g-hd">
+    <div class="g-title">
+      <span class="dot" id="gDot" aria-hidden="true"></span>
+      <h1>生图画廊</h1>
+      <span class="g-count" id="gCount">0</span>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="btnManage" disabled aria-pressed="false">管理</button>
+    <button type="button" class="btn" id="btnSettings" disabled aria-expanded="false">设置</button>
+    <button type="button" class="btn" id="btnRefresh" disabled>刷新</button>
+  </header>
+
+  <section class="g-settings" id="settingsPanel" aria-label="接口与默认模型设置" hidden>
+    <div class="settings-grid">
+      <label class="field full" for="setBaseUrl">
+        <span>接口地址</span>
+        <input id="setBaseUrl" type="url" placeholder="https://example.com/v1" autocomplete="off" spellcheck="false">
+        <span class="field-note" id="baseUrlNote">仅支持 http:// 或 https:// 地址。</span>
+      </label>
+      <div class="field full">
+        <label for="setApiKey">API 密钥</label>
+        <span class="key-line">
+          <input id="setApiKey" type="password" placeholder="留空表示不修改" autocomplete="new-password" spellcheck="false">
+          <button type="button" class="btn" id="btnClearKey">清除</button>
+        </span>
+        <span class="field-note" id="apiKeyNote">密钥由服务端加密保存，界面不会显示原文。</span>
+      </div>
+      <label class="field" for="setModelQuality">
+        <span>高质量默认模型</span>
+        <select id="setModelQuality"><option value="">自动</option></select>
+        <span class="field-note">用于 mode=quality 的静态图与改图。</span>
+      </label>
+      <label class="field" for="setModelFast">
+        <span>快速默认模型</span>
+        <select id="setModelFast"><option value="">自动</option></select>
+        <span class="field-note">用于 mode=fast 的静态图与改图。</span>
+      </label>
+      <label class="field" for="setDefaultMode">
+        <span>默认档位</span>
+        <select id="setDefaultMode">
+          <option value="quality">高质量</option>
+          <option value="fast">快速</option>
+        </select>
+        <span class="field-note" id="defaultModeNote">GIF 仍按专用模型自动选择。</span>
+      </label>
+    </div>
+    <div class="settings-actions">
+      <button type="button" class="btn primary" id="btnSaveSettings">保存</button>
+      <button type="button" class="btn" id="btnTestProvider">检测连接</button>
+    </div>
+    <div class="settings-status" id="settingsStatus">打开设置不会发起网络请求。</div>
+  </section>
+
+  <div class="g-controls">
+    <div class="search">
+      <input id="search" type="search" placeholder="搜索提示词 / 模型 / 文件名" autocomplete="off" spellcheck="false" aria-label="搜索图片">
+    </div>
+    <div class="chips" id="chips" role="tablist" aria-label="按类型筛选">
+      <button type="button" class="chip-tab active" role="tab" aria-selected="true" data-filter="all">全部 <b id="cAll">0</b></button>
+      <button type="button" class="chip-tab" role="tab" aria-selected="false" data-filter="static">静态图 <b id="cStatic">0</b></button>
+      <button type="button" class="chip-tab" role="tab" aria-selected="false" data-filter="gif">GIF <b id="cGif">0</b></button>
+      <button type="button" class="chip-tab" role="tab" aria-selected="false" data-filter="svg">SVG <b id="cSvg">0</b></button>
+    </div>
+  </div>
+
+  <main class="g-body" id="gridWrap" aria-live="polite">
+    <div class="g-empty">
+      <div class="t"><span class="spinner"></span><span>正在连接宿主…</span></div>
+      <div class="s">画廊会实时同步本会话生成的图片。</div>
+    </div>
+  </main>
+
+  <footer class="g-sel">
+    <div class="sel-line">
+      <span id="selInfo">点击缩略图选择图片</span>
+      <span class="spacer"></span>
+      <button type="button" class="link" id="btnSelectVisible" disabled>全选当前列表</button>
+      <button type="button" class="link" id="btnClear" disabled>清空</button>
+    </div>
+    <div class="sel-actions">
+      <button type="button" class="btn primary" id="btnContext" disabled>引用到对话</button>
+      <button type="button" class="btn" id="btnTune" disabled>直接微调</button>
+      <button type="button" class="btn primary" id="btnExport" disabled hidden>导出所选</button>
+      <button type="button" class="btn danger" id="btnDelete" disabled>删除所选</button>
+    </div>
+    <div class="sel-hint" id="selHint">引用后会按编号注入精确路径与角色说明</div>
+  </footer>
+
+  <div id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText" hidden>
+    <div class="modal-box">
+      <h2 id="confirmTitle">删除图片</h2>
+      <p id="confirmText"></p>
+      <p class="warning">将同时删除磁盘文件，不可恢复。</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btnCancelDelete">取消</button>
+        <button type="button" class="btn danger" id="btnConfirmDelete">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+   * imagegen-studio 侧栏生图画廊
+   * 协议：MCP Apps（@modelcontextprotocol/ext-apps）
+   *  - ui/initialize -> ui/notifications/initialized
+   *  - resources/read + resources/subscribe（state.json）
+   *  - notifications/resources/updated 实时刷新
+   *  - tools/call list_assets / remove_asset_record（仅前端）
+   *  - ui/update-model-context / ui/message / ui/download-file
+   * 安全：无外链；缩略图全部经 Blob URL + <img> 渲染。
+   * ============================================================ */
+
+  var PROTOCOL_VERSION = "2026-01-26";
+  var STATE_URI = "ui://imagegen-studio/state.json";
+  var RESOURCE_PREFIX = "ui://imagegen-studio/asset/";
+  var CACHE_ENTRIES = 24;
+  var CACHE_BYTES = 64 * 1024 * 1024;
+  var LOAD_LIMIT = 3;
+  var MAX_REFERENCE_IMAGES = 10;
+  var PAGE_SIZE = 200;
+  var PREFETCH_MARGIN = 240;
+  var PREVIEW_BUDGET_MS = 30000;
+  var MIME_BY_FORMAT = {
+    png: "image/png", jpeg: "image/jpeg", jpg: "image/jpeg",
+    webp: "image/webp", gif: "image/gif", svg: "image/svg+xml"
+  };
+  var EXT_BY_MIME = {
+    "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp",
+    "image/gif": "gif", "image/svg+xml": "svg"
+  };
+  var SAFE_MIME = {
+    "image/png": 1, "image/jpeg": 1, "image/webp": 1, "image/gif": 1, "image/svg+xml": 1
+  };
+
+  /* ---------------- DOM helpers ---------------- */
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+        var v = attrs[k];
+        if (v === undefined || v === null || v === false) continue;
+        if (k === "text") {
+          node.textContent = String(v);
+        } else if (k === "className") {
+          node.className = String(v);
+        } else if (k === "dataset") {
+          for (var d in v) {
+            if (Object.prototype.hasOwnProperty.call(v, d)) node.dataset[d] = String(v[d]);
+          }
+        } else if (k === "style" && typeof v === "object") {
+          for (var s in v) {
+            if (Object.prototype.hasOwnProperty.call(v, s)) node.style.setProperty(s, String(v[s]));
+          }
+        } else if (k === "on" && typeof v === "object") {
+          for (var ev in v) {
+            if (Object.prototype.hasOwnProperty.call(v, ev)) node.addEventListener(ev, v[ev]);
+          }
+        } else if (v === true) {
+          node.setAttribute(k, "");
+        } else {
+          node.setAttribute(k, String(v));
+        }
+      }
+    }
+    if (children) {
+      var list = Array.isArray(children) ? children : [children];
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c === undefined || c === null || c === false) continue;
+        node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+    }
+    return node;
+  }
+
+  function clear(node) {
+    while (node && node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function errMsg(err) {
+    if (!err) return "未知错误";
+    if (typeof err === "string") return err;
+    if (err.message) return String(err.message);
+    return String(err);
+  }
+
+  /* ---------------- JSON-RPC over postMessage ---------------- */
+
+  var pending = new Map();
+  var nextId = 1;
+
+  function post(message) {
+    try {
+      var target = window.parent || window;
+      target.postMessage(message, "*");
+    } catch (err) {}
+  }
+
+  function rpc(method, params, timeoutMs, asset) {
+    var timeout = typeof timeoutMs === "number" ? timeoutMs : 30000;
+    return new Promise(function (resolve, reject) {
+      if (G.disposed || (asset && !isCurrent(asset))) return reject(new Error("视图已过期"));
+      var id = nextId++;
+      var timer = setTimeout(function () {
+        pending.delete(id);
+        var error = new Error("宿主请求超时：" + method);
+        error.code = "HOST_TIMEOUT";
+        reject(error);
+      }, timeout);
+      pending.set(id, { resolve: resolve, reject: reject, timer: timer, asset: asset });
+      post({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    });
+  }
+
+  function notify(method, params) {
+    post({ jsonrpc: "2.0", method: method, params: params || {} });
+  }
+
+  function respond(id, result) {
+    post({ jsonrpc: "2.0", id: id, result: result || {} });
+  }
+
+  function respondError(id, code, message) {
+    post({ jsonrpc: "2.0", id: id, error: { code: code, message: message } });
+  }
+
+  /* ---------------- 状态 ---------------- */
+
+  var G = {
+    caps: {},
+    context: {},
+    initDone: false,
+    assets: [],
+    byKey: new Map(),
+    cache: new Map(),
+    cacheBytes: 0,
+    loadQueue: new Set(),
+    activeLoads: 0,
+    selected: [],
+    manage: false,
+    exporting: false,
+    deleting: false,
+    total: 0,
+    hasMore: false,
+    loadingMore: false,
+    settings: null,
+    settingsOriginal: null,
+    settingsBusy: false,
+    clearKeyRequested: false,
+    confirmIds: [],
+    confirmReturnFocus: null,
+    filter: "all",
+    query: "",
+    sig: "",
+    errorText: "",
+    refreshing: false,
+    refreshAgain: false,
+    subscribed: false,
+    pollTimer: null,
+    safetyTimer: null,
+    updateTimer: null,
+    confirmKey: "",
+    confirmTimer: null,
+    cardEls: Object.create(null),
+    orderEls: Object.create(null),
+    hostTheme: false,
+    disposed: false
+  };
+
+  var gridWrap = document.getElementById("gridWrap");
+  var gCount = document.getElementById("gCount");
+  var gDot = document.getElementById("gDot");
+  var btnRefresh = document.getElementById("btnRefresh");
+  var btnSettings = document.getElementById("btnSettings");
+  var btnManage = document.getElementById("btnManage");
+  var settingsPanel = document.getElementById("settingsPanel");
+  var setBaseUrl = document.getElementById("setBaseUrl");
+  var setApiKey = document.getElementById("setApiKey");
+  var setModelQuality = document.getElementById("setModelQuality");
+  var setModelFast = document.getElementById("setModelFast");
+  var setDefaultMode = document.getElementById("setDefaultMode");
+  var baseUrlNote = document.getElementById("baseUrlNote");
+  var apiKeyNote = document.getElementById("apiKeyNote");
+  var defaultModeNote = document.getElementById("defaultModeNote");
+  var btnClearKey = document.getElementById("btnClearKey");
+  var btnSaveSettings = document.getElementById("btnSaveSettings");
+  var btnTestProvider = document.getElementById("btnTestProvider");
+  var settingsStatus = document.getElementById("settingsStatus");
+  var search = document.getElementById("search");
+  var chips = document.getElementById("chips");
+  var selInfo = document.getElementById("selInfo");
+  var selHint = document.getElementById("selHint");
+  var btnClear = document.getElementById("btnClear");
+  var btnSelectVisible = document.getElementById("btnSelectVisible");
+  var btnContext = document.getElementById("btnContext");
+  var btnTune = document.getElementById("btnTune");
+  var btnExport = document.getElementById("btnExport");
+  var btnDelete = document.getElementById("btnDelete");
+  var confirmModal = document.getElementById("confirmModal");
+  var confirmText = document.getElementById("confirmText");
+  var btnCancelDelete = document.getElementById("btnCancelDelete");
+  var btnConfirmDelete = document.getElementById("btnConfirmDelete");
+  var toasts = document.getElementById("toasts");
+
+  /* ---------------- 主题 ---------------- */
+
+  var mediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function setTheme(theme, fromHost) {
+    if (theme !== "light" && theme !== "dark") return;
+    if (fromHost) G.hostTheme = true;
+    document.documentElement.dataset.theme = theme;
+  }
+
+  if (!G.hostTheme && mediaQuery) setTheme(mediaQuery.matches ? "dark" : "light", false);
+  if (mediaQuery && mediaQuery.addEventListener) {
+    mediaQuery.addEventListener("change", function (e) {
+      if (!G.disposed && !G.hostTheme) setTheme(e.matches ? "dark" : "light", false);
+    });
+  }
+
+  function applyHostContext(ctx, fromHost) {
+    if (!ctx || typeof ctx !== "object") return;
+    if (ctx.theme) setTheme(ctx.theme, !!fromHost);
+    var vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === "object") {
+      var root = document.documentElement;
+      for (var name in vars) {
+        if (!Object.prototype.hasOwnProperty.call(vars, name)) continue;
+        if (!/^--[A-Za-z0-9_-]+$/.test(name)) continue;
+        var value = vars[name];
+        if (typeof value === "string" || typeof value === "number") {
+          root.style.setProperty(name, String(value));
+        }
+      }
+    }
+    G.context = Object.assign({}, G.context, ctx);
+  }
+
+  /* ---------------- 宿主消息 ---------------- */
+
+  window.addEventListener("message", function (event) {
+    if (G.disposed || (event.source && event.source !== window.parent)) return;
+    var data = event.data;
+    if (!data || typeof data !== "object" || data.jsonrpc !== "2.0") return;
+
+    if (data.id !== undefined && (Object.prototype.hasOwnProperty.call(data, "result") || Object.prototype.hasOwnProperty.call(data, "error"))) {
+      var slot = pending.get(data.id);
+      if (!slot) return;
+      pending.delete(data.id);
+      clearTimeout(slot.timer);
+      if (data.error) {
+        var error = new Error(data.error.message || "宿主返回错误");
+        if (data.error.code !== undefined) error.code = data.error.code;
+        slot.reject(error);
+      } else slot.resolve(data.result);
+      return;
+    }
+    if (typeof data.method !== "string") return;
+    handleHostMessage(data);
+  });
+
+  function handleHostMessage(message) {
+    var method = message.method;
+    var params = message.params || {};
+
+    if (method === "ui/notifications/host-context-changed") {
+      applyHostContext(params, true);
+      return;
+    }
+    if (method === "notifications/resources/updated") {
+      if (!params.uri || params.uri === STATE_URI) scheduleRefresh();
+      return;
+    }
+    if (method === "ui/notifications/tool-result") {
+      scheduleRefresh();
+      return;
+    }
+    if (method === "ui/resource-teardown") {
+      if (message.id !== undefined) respond(message.id, {});
+      cleanup();
+      return;
+    }
+    if (method === "ui/notifications/request-teardown") {
+      cleanup();
+      return;
+    }
+    if (method === "ping") {
+      if (message.id !== undefined) respond(message.id, {});
+      return;
+    }
+    if (message.id !== undefined) {
+      respondError(message.id, -32601, "Method not found: " + method);
+    }
+  }
+
+  function scheduleRefresh() {
+    if (G.disposed) return;
+    clearTimeout(G.updateTimer);
+    G.updateTimer = setTimeout(function () { refresh(false); }, 150);
+  }
+
+  function cleanup() {
+    if (G.disposed) return;
+    G.disposed = true;
+    clearInterval(G.pollTimer);
+    clearInterval(G.safetyTimer);
+    clearTimeout(G.updateTimer);
+    clearTimeout(G.confirmTimer);
+    pending.forEach(function (slot) {
+      clearTimeout(slot.timer);
+      slot.reject(new Error("视图已销毁"));
+    });
+    pending.clear();
+    detachGrid();
+    G.cache.forEach(function (_, asset) { releaseCached(asset); });
+    G.byKey.clear();
+    G.assets = [];
+    G.selected = [];
+    clear(gridWrap);
+    clear(toasts);
+  }
+
+  /* ---------------- 握手 ---------------- */
+
+  function connect() {
+    var attempts = 0;
+
+    function tryOnce() {
+      if (G.disposed) return Promise.resolve();
+      attempts++;
+      return rpc("ui/initialize", {
+        appInfo: { name: "imagegen-studio-gallery", version: "0.2.0", title: "生图画廊" },
+        appCapabilities: { tools: { listChanged: false }, availableDisplayModes: ["inline", "fullscreen"] },
+        protocolVersion: PROTOCOL_VERSION
+      }, 15000).then(function (res) {
+        if (G.disposed) return;
+        G.caps = (res && res.hostCapabilities) || {};
+        applyHostContext((res && res.hostContext) || {}, true);
+        notify("ui/notifications/initialized", {});
+        G.initDone = true;
+      }).catch(function (err) {
+        if (G.disposed || attempts >= 3) throw err;
+        return sleep(350 * attempts).then(tryOnce);
+      });
+    }
+
+    tryOnce().then(function () {
+      if (G.disposed) return;
+      btnRefresh.disabled = false;
+      btnSettings.disabled = false;
+      btnManage.disabled = false;
+      setupLive();
+      refresh(true);
+    }).catch(function (err) {
+      if (G.disposed) return;
+      renderEmpty("无法连接宿主：" + errMsg(err), true);
+      gDot.classList.add("error");
+    });
+  }
+
+  function setupLive() {
+    rpc("resources/subscribe", { uri: STATE_URI }, 15000).then(function () {
+      if (!G.disposed) G.subscribed = true;
+    }).catch(function () {
+      if (G.disposed) return;
+      G.subscribed = false;
+      G.pollTimer = setInterval(function () {
+        if (!document.hidden) refresh(false);
+      }, 6000);
+    });
+
+    G.safetyTimer = setInterval(function () {
+      if (!document.hidden && G.initDone) refresh(false);
+    }, 30000);
+  }
+
+  /* ---------------- 资产模型 ---------------- */
+
+  function firstString() {
+    for (var i = 0; i < arguments.length; i++) {
+      var v = arguments[i];
+      if (typeof v === "string" && v) return v;
+    }
+    return "";
+  }
+
+  function firstNum() {
+    for (var i = 0; i < arguments.length; i++) {
+      var v = arguments[i];
+      if (v === null || v === undefined || v === "" || v === false) continue;
+      var n = Number(v);
+      if (isFinite(n)) return n;
+    }
+    return 0;
+  }
+
+  function normalizeFormat(value) {
+    var f = String(value || "").toLowerCase().replace(/^\./, "");
+    if (f === "jpg") return "jpeg";
+    if (f === "svg+xml") return "svg";
+    return f;
+  }
+
+  function extOf(fsPath) {
+    var name = String(fsPath || "").replace(/\\/g, "/").split("/").pop() || "";
+    var i = name.lastIndexOf(".");
+    if (i < 0) return "";
+    return normalizeFormat(name.slice(i + 1));
+  }
+
+  function normalizeAsset(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var meta = raw.meta && typeof raw.meta === "object" ? raw.meta : {};
+    var a = Object.assign({}, meta, raw);
+
+    var id = firstString(a.id, a.assetId, a.asset_id);
+    var path = firstString(a.path, a.filePath, a.file_path, a.absolutePath);
+    if (!id) id = path;
+    if (!id) return null;
+
+    var format = normalizeFormat(firstString(a.format, a.ext, a.extension));
+    var mimeType = String(firstString(a.mimeType, a.mime_type, a.contentType) || "").toLowerCase();
+    if (mimeType === "image/jpg") mimeType = "image/jpeg";
+    if (!format && mimeType.indexOf("image/") === 0) format = normalizeFormat(mimeType.slice(6));
+    if (!format && path) format = extOf(path);
+    if (!mimeType) mimeType = MIME_BY_FORMAT[format] || "";
+
+    var resourceUri = firstString(a.resourceUri, a.resource_uri, a.uri);
+    if (!resourceUri) resourceUri = RESOURCE_PREFIX + id;
+
+    return {
+      id: String(id),
+      path: path,
+      format: format || "png",
+      mimeType: mimeType || "image/png",
+      width: Math.round(firstNum(a.width, a.pixelWidth, a.pixel_width)),
+      height: Math.round(firstNum(a.height, a.pixelHeight, a.pixel_height)),
+      bytes: Math.round(firstNum(a.bytes, a.byteSize, a.byte_size, a.size, a.fileSize)),
+      frameCount: Math.round(firstNum(a.frameCount, a.frame_count, a.frames)),
+      chunkCount: Math.max(1, Math.round(firstNum(a.chunkCount, a.chunk_count) || 1)),
+      model: firstString(a.model, a.modelId, a.model_id),
+      elapsedS: firstNum(a.elapsedS, a.elapsed_s, a.elapsed, a.durationS),
+      fallbackNote: firstString(a.fallbackNote, a.fallback_note, a.note),
+      prompt: firstString(a.prompt),
+      createdAt: firstString(a.createdAt, a.created_at),
+      resourceUri: resourceUri,
+      _status: "",
+      _error: "",
+      _url: "",
+      _blob: null,
+      _promise: null,
+      _download: null,
+      _near: false,
+      _visible: false,
+      _thumbError: false,
+      _ui: null
+    };
+  }
+
+  function assetKey(asset) {
+    return String(asset.id || asset.path || "");
+  }
+
+  function isCurrent(asset) {
+    return !G.disposed && G.byKey.get(assetKey(asset)) === asset;
+  }
+
+  function kindOf(asset) {
+    var f = String(asset.format || "").toLowerCase();
+    if (f === "gif" || asset.mimeType === "image/gif") return "gif";
+    if (f === "svg" || asset.mimeType === "image/svg+xml") return "svg";
+    return "static";
+  }
+
+  function normalizeAssetList(data, depth) {
+    if (!data || depth > 4) return [];
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data.assets)) return data.assets;
+    if (Array.isArray(data.items)) return data.items;
+    if (Array.isArray(data.images)) return data.images;
+    if (Array.isArray(data.sessions)) {
+      var out = [];
+      for (var i = 0; i < data.sessions.length; i++) {
+        var session = data.sessions[i];
+        if (session && Array.isArray(session.assets)) out = out.concat(session.assets);
+      }
+      return out;
+    }
+    if (data.state) return normalizeAssetList(data.state, depth + 1);
+    if (data.result) return normalizeAssetList(data.result, depth + 1);
+    return [];
+  }
+
+  function toAssetList(rawList) {
+    var out = [];
+    var seen = Object.create(null);
+    var raw = rawList || [];
+    for (var i = 0; i < raw.length; i++) {
+      var a = normalizeAsset(raw[i]);
+      if (!a) continue;
+      var key = assetKey(a);
+      if (seen[key]) continue;
+      seen[key] = true;
+      out.push(a);
+    }
+    if (out.length > 1) {
+      var withDates = 0;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j].createdAt && !isNaN(Date.parse(out[j].createdAt))) withDates++;
+      }
+      if (withDates === out.length) {
+        out.sort(function (x, y) { return Date.parse(y.createdAt) - Date.parse(x.createdAt); });
+      }
+    }
+    return out;
+  }
+
+  function signatureOf(list) {
+    var rows = [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      rows.push([resourceVersion(a), a.id, a.prompt, a.frameCount, a.width, a.height, a.model, a.elapsedS, a.fallbackNote]);
+    }
+    return JSON.stringify(rows);
+  }
+
+  function resourceVersion(asset) {
+    return JSON.stringify([asset.resourceUri, asset.path, asset.bytes, asset.createdAt,
+      asset.format, asset.mimeType, asset.chunkCount]);
+  }
+
+  /* ---------------- 资源读取 ---------------- */
+
+  function smallAssetError(err) {
+    return err.code === "NOT_CHUNKED" || (err.code === -32602 && /small enough to read without chunks|not chunked/i.test(err.message));
+  }
+
+  function readUri(uri, attempts, asset, deadline) {
+    function once(n) {
+      var remaining = deadline ? deadline - Date.now() : 60000;
+      if (remaining <= 0) return Promise.reject(new Error("图片预览读取超时"));
+      return rpc("resources/read", { uri: uri }, Math.min(remaining, 60000), asset).catch(function (err) {
+        if (n + 1 >= attempts || G.disposed || (asset && !isCurrent(asset)) || smallAssetError(err)
+          || err.code === -32002 || err.code === -32602 || err.code === "HOST_TIMEOUT") throw err;
+        return sleep(280).then(function () { return once(n + 1); });
+      });
+    }
+    return once(0);
+  }
+
+  function contentsOf(result) {
+    var contents = result && Array.isArray(result.contents) ? result.contents : [];
+    if (!contents.length) throw new Error("资源读取结果为空");
+    return contents;
+  }
+
+  function b64ToBytes(b64) {
+    var s = String(b64).replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    var pad = s.length % 4;
+    if (pad) s += "====".slice(0, 4 - pad);
+    var bin = atob(s);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function partBytes(content) {
+    if (!content || typeof content !== "object") throw new Error("资源内容格式异常");
+    var mime = String(content.mimeType || content.mime_type || "");
+    if (typeof content.blob === "string" && content.blob) {
+      return { bytes: b64ToBytes(content.blob), mimeType: mime };
+    }
+    if (typeof content.b64 === "string" && content.b64) {
+      return { bytes: b64ToBytes(content.b64), mimeType: mime };
+    }
+    if (typeof content.text === "string") {
+      return { bytes: new TextEncoder().encode(content.text), mimeType: mime };
+    }
+    if (typeof content.data === "string" && content.data) {
+      return { bytes: b64ToBytes(content.data), mimeType: mime };
+    }
+    throw new Error("无法解析资源内容（缺少 blob/text）");
+  }
+
+  function concatBytes(parts) {
+    var total = 0;
+    for (var i = 0; i < parts.length; i++) total += parts[i].length;
+    var out = new Uint8Array(total);
+    var offset = 0;
+    for (var j = 0; j < parts.length; j++) {
+      out.set(parts[j], offset);
+      offset += parts[j].length;
+    }
+    return out;
+  }
+
+  function sniffMime(bytes) {
+    if (!bytes || bytes.length < 4) return "";
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+    if (bytes.length >= 12) {
+      var riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+      var webp = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+      if (riff === "RIFF" && webp === "WEBP") return "image/webp";
+    }
+    if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) === "GIF8") return "image/gif";
+    var probeLen = Math.min(bytes.length, 1024);
+    var probe = "";
+    try {
+      probe = new TextDecoder("utf-8", { fatal: false }).decode(bytes.subarray(0, probeLen));
+    } catch (err) {
+      probe = "";
+    }
+    probe = probe.replace(/^\uFEFF/, "").trim().toLowerCase();
+    if (probe.indexOf("<svg") === 0 || (probe.indexOf("<?xml") === 0 && probe.indexOf("<svg") > -1)) {
+      return "image/svg+xml";
+    }
+    return "";
+  }
+
+  function resolveMime(asset, bytes, contentMime) {
+    var sniffed = sniffMime(bytes);
+    var candidates = [sniffed, asset.mimeType, contentMime, MIME_BY_FORMAT[asset.format]];
+    for (var i = 0; i < candidates.length; i++) {
+      var m = String(candidates[i] || "").toLowerCase();
+      if (m === "image/jpg") m = "image/jpeg";
+      if (SAFE_MIME[m]) return m;
+    }
+    throw new Error("不支持的图片类型：" + (sniffed || asset.mimeType || "unknown"));
+  }
+
+  async function loadBytes(asset) {
+    var base = String(asset.resourceUri || "").replace(/\/+$/, "");
+    if (!base) throw new Error("缺少资源地址（resourceUri）");
+
+    var deadline = Date.now() + PREVIEW_BUDGET_MS;
+    var parts = [];
+    var mimeFromContent = "";
+    var chunkTotal = asset.chunkCount > 1 ? asset.chunkCount : 1;
+
+    if (chunkTotal === 1) {
+      var result = await readUri(base, 2, asset, deadline);
+      if (!isCurrent(asset)) return;
+      var contents = contentsOf(result);
+      for (var c = 0; c < contents.length; c++) {
+        var part = partBytes(contents[c]);
+        parts.push(part.bytes);
+        mimeFromContent = mimeFromContent || part.mimeType;
+      }
+    } else {
+      var chunkUsed = false;
+      try {
+        for (var i = 0; i < chunkTotal; i++) {
+          var chunkResult = await readUri(base + "/chunk/" + i, 2, asset, deadline);
+          if (!isCurrent(asset)) return;
+          var chunkContents = contentsOf(chunkResult);
+          for (var k = 0; k < chunkContents.length; k++) {
+            var chunkPart = partBytes(chunkContents[k]);
+            parts.push(chunkPart.bytes);
+            mimeFromContent = mimeFromContent || chunkPart.mimeType;
+          }
+          chunkUsed = true;
+        }
+      } catch (chunkErr) {
+        if (!isCurrent(asset)) return;
+        if (chunkUsed || !smallAssetError(chunkErr)) throw chunkErr;
+        parts = [];
+        var whole = await readUri(base, 2, asset, deadline);
+        if (!isCurrent(asset)) return;
+        var wholeContents = contentsOf(whole);
+        for (var w = 0; w < wholeContents.length; w++) {
+          var wholePart = partBytes(wholeContents[w]);
+          parts.push(wholePart.bytes);
+          mimeFromContent = mimeFromContent || wholePart.mimeType;
+        }
+      }
+    }
+
+    var bytes = concatBytes(parts);
+    if (!bytes.length) throw new Error("资源内容为空");
+    var mime = resolveMime(asset, bytes, mimeFromContent);
+    return new Blob([bytes], { type: mime });
+  }
+
+  function touchCached(asset) {
+    if (!G.cache.delete(asset)) return;
+    G.cache.set(asset, asset._blob.size);
+  }
+
+  function releaseCached(asset) {
+    if (!G.cache.delete(asset)) return;
+    G.cacheBytes -= asset._blob.size;
+    var url = asset._url;
+    asset._url = "";
+    asset._blob = null;
+    asset._thumbError = false;
+    asset._status = "";
+    mountThumb(asset);
+    URL.revokeObjectURL(url);
+  }
+
+  // Bound idle retention by count and encoded bytes. Onscreen, selected and
+  // downloading assets form the working set and must not disappear mid-use.
+  function trimCache() {
+    var selected = !G.manage && G.selected.length <= MAX_REFERENCE_IMAGES ? new Set(G.selected) : new Set();
+    var idleBytes = 0;
+    var offscreen = [], near = [];
+    G.cache.forEach(function (size, asset) {
+      if (asset._visible || asset._download || asset._exporting || selected.has(assetKey(asset))) return;
+      idleBytes += size;
+      (asset._near ? near : offscreen).push(asset);
+    });
+    var idleCount = offscreen.length + near.length;
+    offscreen.concat(near).some(function (asset) {
+      if (idleCount <= CACHE_ENTRIES && idleBytes <= CACHE_BYTES) return true;
+      idleCount--;
+      idleBytes -= asset._blob.size;
+      releaseCached(asset);
+      return false;
+    });
+  }
+
+  function ensureLoaded(asset) {
+    if (!isCurrent(asset) || asset._blob || asset._promise) return asset._promise || Promise.resolve();
+    asset._status = "loading";
+    asset._error = "";
+    mountThumb(asset);
+    asset._promise = loadBytes(asset).then(function (blob) {
+      if (!isCurrent(asset)) return;
+      asset._url = URL.createObjectURL(blob);
+      asset._blob = blob;
+      asset._status = "ready";
+      G.cache.set(asset, blob.size);
+      G.cacheBytes += blob.size;
+      trimCache();
+      mountThumb(asset);
+    }).catch(function (err) {
+      if (!isCurrent(asset)) return;
+      asset._status = "error";
+      asset._error = errMsg(err);
+      mountThumb(asset);
+    }).finally(function () { asset._promise = null; });
+    return asset._promise;
+  }
+
+  function pumpLoads() {
+    while (!G.disposed && G.activeLoads < LOAD_LIMIT && G.loadQueue.size) {
+      var asset = G.loadQueue.values().next().value;
+      G.loadQueue.delete(asset);
+      if (!isCurrent(asset) || (!asset._near && !asset._visible) || asset._promise || asset._blob) continue;
+      G.activeLoads++;
+      ensureLoaded(asset).finally(function () { G.activeLoads--; pumpLoads(); });
+    }
+  }
+
+  /* ---------------- 数据读取 ---------------- */
+
+  function parseContentJson(content) {
+    if (!content) return null;
+    if (typeof content.text === "string" && content.text.trim()) {
+      try { return JSON.parse(content.text); } catch (err) {}
+    }
+    if (typeof content.blob === "string" && content.blob) {
+      try { return JSON.parse(new TextDecoder("utf-8").decode(b64ToBytes(content.blob))); } catch (err) {}
+    }
+    return null;
+  }
+
+  function readState() {
+    return readUri(STATE_URI, 1).then(function (res) {
+      var contents = contentsOf(res);
+      var data = parseContentJson(contents[0]);
+      if (!data) {
+        for (var i = 1; i < contents.length; i++) {
+          data = parseContentJson(contents[i]);
+          if (data) break;
+        }
+      }
+      if (!data) throw new Error("状态资源不是合法 JSON");
+      return assetPage(data);
+    });
+  }
+
+  function toolPayload(res) {
+    if (res && res.structuredContent && typeof res.structuredContent === "object") return res.structuredContent;
+    if (res && Array.isArray(res.content)) {
+      for (var i = 0; i < res.content.length; i++) {
+        var block = res.content[i];
+        if (!block || typeof block.text !== "string") continue;
+        try {
+          var parsed = JSON.parse(block.text);
+          if (parsed && typeof parsed === "object") return parsed;
+        } catch (err) {}
+      }
+    }
+    return {};
+  }
+
+  function assetPage(data) {
+    var value = data || {};
+    while (value && typeof value === "object" && (value.state || value.result)) value = value.state || value.result;
+    var list = normalizeAssetList(value, 0);
+    var total = Number(value && value.total);
+    if (!Number.isSafeInteger(total) || total < list.length) total = list.length;
+    return { list: list, total: total };
+  }
+
+  function listViaTool(offset, limit) {
+    var pageLimit = Math.max(1, Math.min(PAGE_SIZE, Number(limit) || PAGE_SIZE));
+    var args = { limit: pageLimit, offset: Math.max(0, Number(offset) || 0) };
+    return rpc("tools/call", { name: "list_assets", arguments: args }, 30000).then(function (res) {
+      if (res && res.isError) throw new Error(toolText(res) || "list_assets 返回错误");
+      return assetPage(toolPayload(res));
+    });
+  }
+
+  function toolText(res) {
+    if (!res) return "";
+    if (Array.isArray(res.content)) {
+      for (var i = 0; i < res.content.length; i++) {
+        var block = res.content[i];
+        if (block && block.type === "text" && typeof block.text === "string" && block.text.trim()) {
+          return block.text.trim();
+        }
+      }
+    }
+    if (res.structuredContent && typeof res.structuredContent === "object") {
+      var sc = res.structuredContent;
+      if (sc.error && typeof sc.error === "object") return String(sc.error.message || sc.error.code || "");
+      if (typeof sc.error === "string") return sc.error;
+      if (typeof sc.message === "string") return sc.message;
+    }
+    return "";
+  }
+
+  function callTool(name, args) {
+    return rpc("tools/call", { name: name, arguments: args || {} }, 30000).then(function (res) {
+      if (res && res.isError) {
+        throw new Error(toolText(res) || "工具调用失败");
+      }
+      return res;
+    });
+  }
+
+  /* ---------------- 接口设置 ---------------- */
+
+  var SETTING_FIELDS = ["base_url", "default_model_quality", "default_model_fast", "default_mode"];
+
+  function settingsPatch(form, original) {
+    form = form || {};
+    original = original || {};
+    var overridden = Array.isArray(original.overridden) ? original.overridden : [];
+    var patch = {};
+    SETTING_FIELDS.forEach(function (field) {
+      if (overridden.indexOf(field) >= 0 || !Object.prototype.hasOwnProperty.call(form, field)) return;
+      var next = String(form[field] === undefined || form[field] === null ? "" : form[field]).trim();
+      var prev = String(original[field] === undefined || original[field] === null ? "" : original[field]).trim();
+      if (next !== prev) patch[field] = next;
+    });
+    var key = String(form.api_key || "").trim();
+    if (key && overridden.indexOf("api_key") < 0) patch.api_key = key;
+    return patch;
+  }
+
+  function readSettingsForm() {
+    return {
+      base_url: setBaseUrl.value,
+      api_key: setApiKey.value,
+      default_model_quality: setModelQuality.value,
+      default_model_fast: setModelFast.value,
+      default_mode: setDefaultMode.value
+    };
+  }
+
+  function fillModelSelect(select, models, current) {
+    clear(select);
+    select.appendChild(el("option", { value: "", text: "自动" }));
+    var seen = Object.create(null);
+    models.forEach(function (model) {
+      var id = typeof model === "string" ? model : model && model.id;
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      select.appendChild(el("option", { value: id, text: id }));
+    });
+    if (current && !seen[current]) select.appendChild(el("option", { value: current, text: current + "（当前）" }));
+    select.value = current || "";
+  }
+
+  function setSettingsStatus(message, kind) {
+    settingsStatus.textContent = message || "";
+    settingsStatus.className = "settings-status" + (kind ? " " + kind : "");
+  }
+
+  function apiKeyPlaceholder(data) {
+    return data && data.api_key_status === "configured" ? "••••••••" : "留空表示不修改";
+  }
+
+  function fillSettings(data) {
+    G.settings = data;
+    G.settingsOriginal = data;
+    G.clearKeyRequested = false;
+    btnClearKey.textContent = "清除";
+    setBaseUrl.value = data.base_url || "";
+    setApiKey.value = "";
+    setApiKey.placeholder = apiKeyPlaceholder(data);
+    setModelQuality.disabled = false;
+    setModelFast.disabled = false;
+    setDefaultMode.disabled = false;
+    setBaseUrl.disabled = false;
+    setBaseUrl.readOnly = false;
+    setApiKey.disabled = false;
+    baseUrlNote.textContent = "仅支持 http:// 或 https:// 地址。";
+    baseUrlNote.className = "field-note";
+    defaultModeNote.textContent = "GIF 仍按专用模型自动选择。";
+    defaultModeNote.className = "field-note";
+    var models = Array.isArray(data.models) ? data.models : [];
+    fillModelSelect(setModelQuality, models, data.default_model_quality || "");
+    fillModelSelect(setModelFast, models, data.default_model_fast || "");
+    setDefaultMode.value = data.default_mode === "fast" ? "fast" : "quality";
+    var overridden = Array.isArray(data.overridden) ? data.overridden : [];
+    var sources = data.override_sources && typeof data.override_sources === "object" ? data.override_sources : {};
+    function markOverride(field, input, note) {
+      if (overridden.indexOf(field) < 0) return;
+      input.disabled = true;
+      if (input === setBaseUrl) input.readOnly = true;
+      note.textContent = "由环境变量 " + (sources[field] || "（未注明）") + " 覆盖";
+      note.className = "field-note overridden";
+    }
+    markOverride("base_url", setBaseUrl, baseUrlNote);
+    markOverride("default_mode", setDefaultMode, defaultModeNote);
+    var keyOverridden = overridden.indexOf("api_key") >= 0;
+    if (keyOverridden) {
+      setApiKey.disabled = true;
+      apiKeyNote.textContent = "由环境变量 " + (sources.api_key || "（未注明）") + " 覆盖";
+      apiKeyNote.className = "field-note overridden";
+    } else {
+      var keyStatus = data.api_key_status === "configured"
+        ? (data.api_key_source === "env" ? "已配置（环境变量）"
+          : data.api_key_source === "plaintext" ? "已配置（旧版明文，保存新密钥后加密）" : "已配置（加密）")
+        : "缺失";
+      apiKeyNote.textContent = keyStatus + " · 留空表示不修改，界面不会显示原文。";
+      apiKeyNote.className = "field-note";
+    }
+    btnClearKey.disabled = keyOverridden || data.api_key_status !== "configured";
+  }
+
+  async function loadProviderSettings(message) {
+    try {
+      var res = await callTool("get_provider_settings", {});
+      var data = toolPayload(res);
+      if (!data || typeof data !== "object" || !Array.isArray(data.models)) throw new Error("设置响应格式异常");
+      fillSettings(data);
+      var warnings = Array.isArray(data.warnings) ? data.warnings : [];
+      setSettingsStatus(message || ("已读取当前配置 · 已缓存 " + data.models.length + " 个模型（未检测连接）"
+        + (warnings.length ? " · " + warnings.join("；") : "")));
+      return true;
+    } catch (err) {
+      setSettingsStatus("读取设置失败：" + errMsg(err), "error");
+      return false;
+    }
+  }
+
+  function openSettings() {
+    var open = settingsPanel.hidden;
+    settingsPanel.hidden = !open;
+    btnSettings.textContent = open ? "收起设置" : "设置";
+    btnSettings.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) loadProviderSettings();
+  }
+
+  async function saveSettings() {
+    if (G.settingsBusy) return;
+    var patch = settingsPatch(readSettingsForm(), G.settingsOriginal || {});
+    if (G.clearKeyRequested) patch.clear_api_key = true;
+    if (!Object.keys(patch).length) {
+      setSettingsStatus("没有需要保存的更改。");
+      return;
+    }
+    G.settingsBusy = true;
+    btnSaveSettings.disabled = true;
+    btnTestProvider.disabled = true;
+    setSettingsStatus("正在保存…");
+    try {
+      var res = await callTool("save_provider_settings", patch);
+      var data = toolPayload(res);
+      setApiKey.value = "";
+      G.clearKeyRequested = false;
+      btnClearKey.textContent = "清除";
+      var message = "设置已保存。";
+      if (data && data.baseUrlChanged) message += " 接口地址已变化，请点击“检测连接”刷新模型列表。";
+      await loadProviderSettings(message);
+    } catch (err) {
+      setSettingsStatus("保存失败：" + errMsg(err), "error");
+    } finally {
+      G.settingsBusy = false;
+      btnSaveSettings.disabled = false;
+      btnTestProvider.disabled = false;
+    }
+  }
+
+  async function testProvider() {
+    if (G.settingsBusy) return;
+    if (!G.settingsOriginal) {
+      setSettingsStatus("请先读取当前设置，再检测连接。", "error");
+      return;
+    }
+    if (G.clearKeyRequested || Object.keys(settingsPatch(readSettingsForm(), G.settingsOriginal)).length) {
+      setSettingsStatus("当前有未保存的更改，请先保存再检测连接。", "error");
+      return;
+    }
+    G.settingsBusy = true;
+    btnSaveSettings.disabled = true;
+    btnTestProvider.disabled = true;
+    setSettingsStatus("正在检测连接…");
+    try {
+      var res = await callTool("test_provider", {});
+      var data = toolPayload(res);
+      var ok = data && data.ok === true;
+      var message = ok
+        ? "检测可用 · " + (data.model_count || 0) + " 个模型 · " + (data.elapsed_ms || 0) + " ms"
+        : "检测不可用" + (data && data.error ? "：" + data.error : "");
+      setSettingsStatus(message, ok ? "ok" : "error");
+      if (ok) {
+        callTool("get_provider_settings", {}).then(function (result) {
+          var settings = toolPayload(result);
+          if (G.disposed || !Array.isArray(settings.models)) return;
+          fillModelSelect(setModelQuality, settings.models, setModelQuality.value);
+          fillModelSelect(setModelFast, settings.models, setModelFast.value);
+        }).catch(function () {});
+      }
+    } catch (err) {
+      setSettingsStatus("检测失败：" + errMsg(err), "error");
+    } finally {
+      G.settingsBusy = false;
+      btnSaveSettings.disabled = false;
+      btnTestProvider.disabled = false;
+    }
+  }
+
+  function requestClearKey() {
+    if (btnClearKey.disabled) return;
+    G.clearKeyRequested = !G.clearKeyRequested;
+    setApiKey.value = "";
+    btnClearKey.textContent = G.clearKeyRequested ? "已待清除" : "清除";
+    setSettingsStatus(G.clearKeyRequested ? "点击“保存”后清除已配置的密钥。" : "已取消清除密钥。");
+  }
+
+  /* ---------------- 刷新 ---------------- */
+
+  function rawAssetKey(raw) {
+    if (!raw || typeof raw !== "object") return "";
+    return String(raw.id || raw.assetId || raw.asset_id || raw.path || raw.filePath || raw.file_path || raw.uri || raw.resourceUri || "");
+  }
+
+  function refreshPageTarget(firstPage, previousAssets, previousTotal) {
+    var previous = Array.isArray(previousAssets) ? previousAssets : [];
+    var firstList = firstPage && Array.isArray(firstPage.list) ? firstPage.list : [];
+    if (!previous.length) return firstList.length;
+    var known = new Set(previous.map(assetKey));
+    var newVisible = 0;
+    firstList.forEach(function (raw) {
+      var key = rawAssetKey(raw);
+      if (key && !known.has(key)) newVisible++;
+    });
+    var total = Number(firstPage && firstPage.total) || 0;
+    var added = Math.max(0, total - (Number(previousTotal) || 0), newVisible);
+    return Math.max(firstList.length, previous.length + added);
+  }
+
+  function refresh(showSpinner) {
+    if (!G.initDone || G.disposed) return Promise.resolve();
+    if (G.loadingMore) {
+      G.refreshAgain = true;
+      return Promise.resolve();
+    }
+    if (G.refreshing) {
+      G.refreshAgain = true;
+      return Promise.resolve();
+    }
+    G.refreshing = true;
+    setRefreshBusy(showSpinner);
+    renderLoadMore();
+
+    function fetchList() {
+      return readState().catch(function (stateErr) {
+        if (G.disposed) throw stateErr;
+        return listViaTool(0).catch(function (toolErr) {
+          throw stateErr || toolErr;
+        });
+      }).then(function (firstPage) {
+        var target = refreshPageTarget(firstPage, G.assets, G.total);
+        if (target <= firstPage.list.length) return firstPage;
+        var combined = firstPage.list.slice();
+        var seen = new Set();
+        combined.forEach(function (raw) {
+          var key = rawAssetKey(raw);
+          if (key) seen.add(key);
+        });
+        var total = firstPage.total;
+        function append(page) {
+          var added = 0;
+          page.list.forEach(function (raw) {
+            var key = rawAssetKey(raw);
+            if (key && seen.has(key)) return;
+            if (key) seen.add(key);
+            combined.push(raw);
+            added++;
+          });
+          return added;
+        }
+        function next(offset) {
+          if (combined.length >= target || offset >= total) return { list: combined, total: total };
+          var limit = Math.min(PAGE_SIZE, target - combined.length);
+          return listViaTool(offset, limit).then(function (page) {
+            total = Math.max(total, Number(page.total) || 0);
+            append(page);
+            if (!page.list.length || offset + limit >= total) return { list: combined, total: total };
+            return next(offset + limit);
+          });
+        }
+        return next(firstPage.list.length);
+      });
+    }
+
+    return fetchList().then(function (page) {
+      if (G.disposed) return;
+      var list = toAssetList(page.list);
+      var sig = signatureOf(list);
+      var pagingChanged = G.total !== page.total;
+      G.errorText = "";
+      gDot.classList.remove("error");
+      if (sig !== G.sig || G.assets.length !== list.length || pagingChanged) {
+        G.sig = sig;
+        applyAssets(list, page.total);
+      } else {
+        G.lastUpdated = Date.now();
+        updateChrome();
+      }
+    }).catch(function (err) {
+      if (G.disposed) return;
+      G.errorText = errMsg(err);
+      if (!G.assets.length) renderEmpty("无法读取画廊数据：" + G.errorText, true);
+      else toast("刷新失败：" + G.errorText);
+      gDot.classList.add("error");
+    }).then(function () {
+      if (G.disposed) return;
+      G.refreshing = false;
+      setRefreshBusy(false);
+      renderLoadMore();
+      if (G.refreshAgain) {
+        G.refreshAgain = false;
+        setTimeout(function () { refresh(false); }, 80);
+      }
+    });
+  }
+
+  function applyAssets(list, total) {
+    G.total = Number.isSafeInteger(total) && total >= list.length ? total : list.length;
+    var next = new Map();
+    var previous = G.byKey;
+    G.assets = list.map(function (asset) {
+      var key = assetKey(asset);
+      var old = previous.get(key);
+      if (old && resourceVersion(old) === resourceVersion(asset)) {
+        // Keep one owner for any cached URL and in-flight read/download.
+        Object.keys(asset).forEach(function (field) {
+          if (field.charAt(0) !== "_") old[field] = asset[field];
+        });
+        asset = old;
+      }
+      next.set(key, asset);
+      return asset;
+    });
+    G.byKey = next;
+    G.hasMore = G.assets.length < G.total;
+    previous.forEach(function (asset, key) {
+      if (next.get(key) === asset) return;
+      G.loadQueue.delete(asset);
+      pending.forEach(function (slot, id) {
+        if (slot.asset !== asset) return;
+        pending.delete(id);
+        clearTimeout(slot.timer);
+        slot.reject(new Error("图片记录已更新"));
+      });
+      releaseCached(asset);
+    });
+    G.lastUpdated = Date.now();
+    G.selected = G.selected.filter(function (key) { return next.has(key); });
+    G.confirmKey = "";
+    gDot.classList.remove("error");
+    renderGrid(true);
+  }
+
+  function loadMore() {
+    if (!G.initDone || G.disposed || G.loadingMore || G.refreshing || !G.hasMore) return;
+    G.loadingMore = true;
+    renderLoadMore();
+    listViaTool(G.assets.length).then(function (page) {
+      if (G.disposed) return;
+      var incoming = toAssetList(page.list);
+      var seen = new Set(G.assets.map(assetKey));
+      var added = 0;
+      incoming.forEach(function (asset) {
+        if (seen.has(assetKey(asset))) return;
+        seen.add(assetKey(asset));
+        G.assets.push(asset);
+        added++;
+      });
+      G.assets.sort(function (a, b) {
+        var at = Date.parse(a.createdAt || ""), bt = Date.parse(b.createdAt || "");
+        return (isNaN(at) ? 0 : bt) - (isNaN(bt) ? 0 : at);
+      });
+      G.total = added > 0 ? Math.max(page.total, G.assets.length) : G.assets.length;
+      G.hasMore = added > 0 && G.assets.length < G.total;
+      G.sig = signatureOf(G.assets);
+      applyAssets(G.assets, G.total);
+      if (!added) toast("没有更多图片了");
+    }).catch(function (err) {
+      if (!G.disposed) toast("加载更多失败：" + errMsg(err));
+    }).then(function () {
+      if (G.disposed) return;
+      G.loadingMore = false;
+      renderLoadMore();
+      if (G.refreshAgain) {
+        G.refreshAgain = false;
+        setTimeout(function () { refresh(false); }, 80);
+      }
+    });
+  }
+
+  function setRefreshBusy(busy) {
+    if (busy) {
+      btnRefresh.disabled = true;
+      btnRefresh.textContent = "刷新中…";
+    } else {
+      btnRefresh.disabled = false;
+      btnRefresh.textContent = "刷新";
+    }
+  }
+
+  /* ---------------- 渲染 ---------------- */
+
+  function toast(message) {
+    if (G.disposed) return;
+    var node = el("div", { className: "toast", text: String(message || "") });
+    toasts.appendChild(node);
+    requestAnimationFrame(function () { node.classList.add("in"); });
+    setTimeout(function () {
+      node.classList.remove("in");
+      setTimeout(function () {
+        if (node.parentNode) node.parentNode.removeChild(node);
+      }, 220);
+    }, 2600);
+  }
+
+  function visibleAssets() {
+    var q = G.query.trim().toLowerCase();
+    var out = [];
+    for (var i = 0; i < G.assets.length; i++) {
+      var a = G.assets[i];
+      var kind = kindOf(a);
+      if (G.filter !== "all" && kind !== G.filter) continue;
+      if (q) {
+        var hay = String(a.prompt || "") + " " + String(a.model || "") + " " + String(a.path || "");
+        if (hay.toLowerCase().indexOf(q) < 0) continue;
+      }
+      out.push(a);
+    }
+    return out;
+  }
+
+  function renderEmpty(message, isErr) {
+    clear(gridWrap);
+    gridWrap.appendChild(el("div", { className: "g-empty" + (isErr ? " err" : "") }, [
+      el("div", { className: "t" }, [el("span", { text: message })]),
+      el("div", { className: "s", text: isErr ? "请确认 imagegen-studio 服务已启动后点击「刷新」。" : "在对话中生成图片后会自动出现在这里。" })
+    ]));
+  }
+
+  function detachGrid() {
+    if (observer) { observer.disconnect(); observer.takeRecords(); }
+    if (visibleObserver) { visibleObserver.disconnect(); visibleObserver.takeRecords(); }
+    Object.keys(G.cardEls).forEach(function (key) {
+      var asset = G.cardEls[key].__asset;
+      unmountThumb(asset._ui);
+      asset._ui = null;
+      asset._near = asset._visible = false;
+    });
+    G.loadQueue.clear();
+  }
+
+  function renderGrid(preserveScroll) {
+    if (G.disposed) return;
+    var savedScroll = preserveScroll ? gridWrap.scrollTop : 0;
+    detachGrid();
+    G.cardEls = Object.create(null);
+    G.orderEls = Object.create(null);
+    clear(gridWrap);
+
+    if (!G.assets.length) {
+      renderEmpty(G.errorText ? "无法读取画廊数据" : "所有会话还没有生成记录", !!G.errorText);
+      updateChrome();
+      gridWrap.scrollTop = savedScroll;
+      trimCache();
+      return;
+    }
+
+    var list = visibleAssets();
+    if (!list.length) {
+      gridWrap.appendChild(el("div", { className: "g-empty" }, [
+        el("div", { className: "t", text: "没有匹配的图片" }),
+        el("div", { className: "s", text: "试试切换筛选条件或清空搜索关键词。" })
+      ]));
+      updateChrome();
+      renderLoadMore();
+      gridWrap.scrollTop = savedScroll;
+      trimCache();
+      return;
+    }
+
+    var grid = el("div", { className: "g-grid" });
+    for (var i = 0; i < list.length; i++) grid.appendChild(buildCard(list[i]));
+    gridWrap.appendChild(grid);
+
+    updateChrome();
+    renderLoadMore();
+    gridWrap.scrollTop = savedScroll;
+    observeCards();
+  }
+
+  function renderLoadMore() {
+    var old = document.getElementById("loadMoreWrap");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!G.hasMore || G.disposed) return;
+    var button = el("button", { type: "button", className: "btn", text: G.loadingMore ? "加载中…" : "加载更多（剩余 " + Math.max(0, G.total - G.assets.length) + "）" });
+    button.disabled = G.loadingMore || G.refreshing;
+    button.addEventListener("click", loadMore);
+    gridWrap.appendChild(el("div", { className: "g-more", id: "loadMoreWrap" }, [button]));
+  }
+
+  function buildCard(asset) {
+    var key = assetKey(asset);
+    var thumb = el("div", { className: "gthumb" });
+    var badges = el("div", { className: "gbadge" }, [
+      el("span", { className: "gfmt", text: String(asset.format || "IMG").toUpperCase() })
+    ]);
+    if (asset.frameCount > 1) badges.appendChild(el("span", { className: "gfmt", text: asset.frameCount + " 帧" }));
+    var order = el("span", { className: "gorder", text: "" });
+
+    var promptText = asset.prompt || "（无提示词记录）";
+    var subParts = [];
+    if (asset.width && asset.height) subParts.push(asset.width + "×" + asset.height);
+    if (asset.model) subParts.push(asset.model);
+
+    var actions = el("div", { className: "gacts" });
+    var downloadBtn = el("button", { type: "button", className: "btn", text: "下载" });
+    downloadBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      downloadAsset(asset);
+    });
+    var removeBtn = el("button", { type: "button", className: "btn remove", text: "移除" });
+    removeBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      requestRemove(asset, removeBtn);
+    });
+    actions.appendChild(downloadBtn);
+    actions.appendChild(removeBtn);
+
+    var card = el("article", { className: "gcard", tabindex: "0", role: "checkbox", "aria-checked": "false" }, [
+      el("div", { className: "gthumb-wrap" }, []),
+      el("div", { className: "gmeta" }, [
+        el("div", { className: "gprompt" + (asset.prompt ? "" : " empty"), title: promptText, text: promptText }),
+        el("div", { className: "gsub", text: subParts.join(" · ") || "—" })
+      ]),
+      actions
+    ]);
+    var thumbWrap = card.firstChild;
+    thumbWrap.appendChild(thumb);
+    thumbWrap.appendChild(badges);
+    thumbWrap.appendChild(order);
+    thumbWrap.className = "gthumb-wrap";
+
+    var ui = { thumb: thumb, card: card, order: order };
+    asset._ui = ui;
+    card.__asset = asset;
+    G.cardEls[key] = card;
+    G.orderEls[key] = order;
+
+    card.addEventListener("click", function () { toggleSelect(asset); });
+    card.addEventListener("keydown", function (event) {
+      if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        toggleSelect(asset);
+      }
+    });
+
+    mountThumb(asset);
+    return card;
+  }
+
+  function unmountThumb(ui) {
+    if (!ui || !ui.img) return;
+    ui.img.onerror = null;
+    ui.img.removeAttribute("src");
+    ui.img = null;
+  }
+
+  function mountThumb(asset) {
+    var ui = asset._ui;
+    if (!ui || !isCurrent(asset)) return;
+    unmountThumb(ui);
+    clear(ui.thumb);
+    if (asset._status === "error" || asset._thumbError) {
+      ui.thumb.appendChild(el("div", { className: "gthumb-err", title: asset._error, text: "加载失败" }));
+    } else if (asset._blob) {
+      var img = ui.img = el("img", { alt: asset.prompt || asset.id, loading: "lazy", decoding: "async" });
+      img.addEventListener("dragstart", function (e) { e.preventDefault(); });
+      img.onerror = function () {
+        if (!isCurrent(asset) || asset._ui !== ui || ui.img !== img) return;
+        asset._thumbError = true;
+        asset._error = "图片无法解码";
+        mountThumb(asset);
+      };
+      ui.thumb.appendChild(img);
+      img.src = asset._url;
+    } else {
+      ui.thumb.appendChild(el("span", { className: "spinner" }));
+    }
+  }
+
+  function updateProximity(card, intersects, actual) {
+    var asset = card.__asset;
+    if (!isCurrent(asset) || !asset._ui || asset._ui.card !== card) return;
+    if (actual) asset._visible = intersects;
+    else asset._near = intersects;
+    if (intersects) {
+      touchCached(asset);
+      if (!asset._blob && !asset._promise && asset._status !== "error") G.loadQueue.add(asset);
+    } else if (!asset._near && !asset._visible) {
+      G.loadQueue.delete(asset);
+    }
+  }
+
+  function fromIntersection(entries, actual) {
+    if (G.disposed) return;
+    entries.forEach(function (entry) { updateProximity(entry.target, entry.isIntersecting, actual); });
+    trimCache();
+    pumpLoads();
+  }
+
+  var observer = null, visibleObserver = null;
+  if (typeof IntersectionObserver !== "undefined") {
+    observer = new IntersectionObserver(function (entries) { fromIntersection(entries, false); },
+      { root: gridWrap, rootMargin: PREFETCH_MARGIN + "px 0px" });
+    visibleObserver = new IntersectionObserver(function (entries) { fromIntersection(entries, true); }, { root: gridWrap });
+  }
+
+  function observeCards() {
+    if (!observer) {
+      sampleProximity();
+      return;
+    }
+    Object.keys(G.cardEls).forEach(function (key) {
+      observer.observe(G.cardEls[key]);
+      visibleObserver.observe(G.cardEls[key]);
+    });
+  }
+
+  // Fallback for webviews without IntersectionObserver; still only read near the viewport.
+  function sampleProximity() {
+    if (G.disposed) return;
+    var root = gridWrap.getBoundingClientRect();
+    Object.keys(G.cardEls).forEach(function (key) {
+      var card = G.cardEls[key];
+      var rect = card.getBoundingClientRect();
+      var asset = card.__asset;
+      var near = rect.bottom > root.top - PREFETCH_MARGIN && rect.top < root.bottom + PREFETCH_MARGIN;
+      var visible = rect.bottom > root.top && rect.top < root.bottom;
+      if (near !== asset._near) updateProximity(card, near, false);
+      if (visible !== asset._visible) updateProximity(card, visible, true);
+    });
+    trimCache();
+    pumpLoads();
+  }
+
+  function findAsset(key) { return G.byKey.get(key); }
+
+  function updateChrome() {
+    var counts = { all: G.assets.length, static: 0, gif: 0, svg: 0 };
+    for (var i = 0; i < G.assets.length; i++) {
+      counts[kindOf(G.assets[i])]++;
+    }
+    document.getElementById("cAll").textContent = String(counts.all);
+    document.getElementById("cStatic").textContent = String(counts.static);
+    document.getElementById("cGif").textContent = String(counts.gif);
+    document.getElementById("cSvg").textContent = String(counts.svg);
+    gCount.textContent = G.hasMore ? G.assets.length + " / " + G.total : String(G.assets.length);
+
+    var tabs = chips.querySelectorAll(".chip-tab");
+    for (var t = 0; t < tabs.length; t++) {
+      var active = tabs[t].getAttribute("data-filter") === G.filter;
+      tabs[t].classList.toggle("active", active);
+      tabs[t].setAttribute("aria-selected", active ? "true" : "false");
+    }
+    updateSelectionUI();
+  }
+
+  function updateSelectionUI() {
+    var n = G.selected.length;
+    var orderByKey = new Map(G.selected.map(function (key, index) { return [key, index + 1]; }));
+    var visible = visibleAssets().filter(function (asset) { return !!asset.id; });
+    selInfo.textContent = n ? "已选 " + n + " 张" : "点击缩略图选择图片";
+    btnSelectVisible.disabled = G.deleting || !visible.length || (visible.length === n && visible.every(function (asset) {
+      return orderByKey.has(assetKey(asset));
+    }));
+    btnClear.disabled = !n || G.deleting;
+    btnContext.disabled = !n || n > MAX_REFERENCE_IMAGES || G.deleting;
+    btnTune.disabled = btnContext.disabled;
+    btnExport.disabled = !n || G.exporting || G.deleting;
+    btnDelete.disabled = !selectedAssets().some(function (asset) { return !!asset.id; }) || G.deleting || G.exporting;
+    btnDelete.textContent = G.deleting ? "删除中…" : "删除所选";
+    selHint.textContent = G.manage ? "全选仅包含当前已加载的筛选结果"
+      : (n > MAX_REFERENCE_IMAGES ? "引用和微调最多 " + MAX_REFERENCE_IMAGES + " 张；仍可批量删除" : "引用和微调最多 " + MAX_REFERENCE_IMAGES + " 张");
+    btnContext.hidden = G.manage;
+    btnTune.hidden = G.manage;
+    btnExport.hidden = !G.manage;
+    btnExport.textContent = G.exporting ? "导出中…" : "导出所选";
+    btnManage.textContent = G.manage ? "完成管理" : "管理";
+    btnManage.classList.toggle("active", G.manage);
+    btnManage.setAttribute("aria-pressed", G.manage ? "true" : "false");
+
+    for (var key in G.cardEls) {
+      if (!Object.prototype.hasOwnProperty.call(G.cardEls, key)) continue;
+      var orderNumber = orderByKey.get(key);
+      var card = G.cardEls[key];
+      var order = G.orderEls[key];
+      card.classList.toggle("selected", !!orderNumber);
+      card.setAttribute("aria-checked", orderNumber ? "true" : "false");
+      if (order) order.textContent = orderNumber ? String(orderNumber) : "";
+    }
+  }
+
+  function toggleSelect(asset) {
+    if (G.deleting || !isCurrent(asset)) return;
+    var key = assetKey(asset);
+    var idx = G.selected.indexOf(key);
+    if (idx >= 0) {
+      G.selected.splice(idx, 1);
+    } else {
+      G.selected.push(key);
+      touchCached(asset);
+      if (!asset._blob && (asset._near || asset._visible)) ensureLoaded(asset);
+    }
+    updateSelectionUI();
+    trimCache();
+  }
+
+  function selectVisible() {
+    if (G.deleting) return;
+    G.selected = visibleAssets().filter(function (asset) { return !!asset.id; }).map(assetKey);
+    updateSelectionUI();
+    trimCache();
+  }
+
+  function setManage(enabled) {
+    if (G.deleting) return;
+    G.manage = Boolean(enabled);
+    updateSelectionUI();
+    trimCache();
+  }
+
+  function selectedAssets() {
+    var out = [];
+    for (var i = 0; i < G.selected.length; i++) {
+      var a = findAsset(G.selected[i]);
+      if (a) out.push(a);
+    }
+    return out;
+  }
+
+  /* ---------------- 操作 ---------------- */
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () {
+        return legacyCopy(text);
+      });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = el("textarea", { style: { position: "fixed", top: "-2000px", left: "-2000px", opacity: "0" } });
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function bytesToB64(bytes) {
+    var chunk = 0x8000;
+    var out = "";
+    for (var i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(out);
+  }
+
+  function fileNameFor(asset) {
+    var p = String(asset.path || "").replace(/\\/g, "/");
+    var base = p.split("/").pop();
+    if (base) return base;
+    var ext = EXT_BY_MIME[(asset._blob && asset._blob.type) || asset.mimeType] || asset.format || "png";
+    var stem = String(asset.id || Date.now()).replace(/[^\w.-]+/g, "-");
+    return "imagegen-" + stem + "." + ext;
+  }
+
+  function fileUri(fsPath) {
+    if (!fsPath) return "";
+    var p = String(fsPath).replace(/\\/g, "/");
+    var isDrive = /^[A-Za-z]:\//.test(p);
+    var isUnc = p.indexOf("//") === 0;
+    if (!isDrive && !isUnc) return "";
+    var encoded = p.split("/").map(function (segment) {
+      return encodeURIComponent(segment).replace(/%3A/gi, ":");
+    }).join("/");
+    return "file:///" + encoded;
+  }
+
+  function downloadAsset(asset) {
+    if (!isCurrent(asset) || asset._download) return;
+    // Pin before fetching: an explicit click must finish even if a preview is
+    // evicted, filtered out, or waiting on the background queue.
+    asset._download = Promise.resolve().then(async function () {
+      await ensureLoaded(asset);
+      if (!isCurrent(asset)) throw new Error("图片记录已更新，请重试");
+      if (!asset._blob) throw new Error(asset._error || "图片尚未就绪");
+      touchCached(asset);
+      var filename = fileNameFor(asset);
+      if (G.caps && G.caps.downloadFile) {
+        var blob = asset._blob;
+        var bytes = new Uint8Array(await blob.arrayBuffer());
+        if (!isCurrent(asset)) throw new Error("图片记录已更新，请重试");
+        var uri = fileUri(asset.path) || asset.resourceUri || (RESOURCE_PREFIX + asset.id);
+        var resource = { uri: uri, mimeType: blob.type, blob: bytesToB64(bytes) };
+        try {
+          await rpc("ui/download-file", { contents: [{ type: "resource", resource: resource }] }, 120000, asset);
+          if (isCurrent(asset)) toast("已交给宿主保存：" + filename);
+          return;
+        } catch (err) {
+          if (!isCurrent(asset)) throw err;
+        }
+      }
+      fallbackDownload(asset, filename);
+      // Let the browser consume the anchor URL before an over-budget eviction.
+      await sleep(0);
+    }).catch(function (err) {
+      toast("下载失败：" + errMsg(err));
+    }).finally(function () {
+      asset._download = null;
+      if (!G.disposed) trimCache();
+    });
+    if (!asset._blob) toast("图片加载中，完成后将自动下载");
+  }
+
+  function fallbackDownload(asset, filename) {
+    try {
+      var a = el("a", { href: asset._url, download: filename });
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast("已触发浏览器下载");
+    } catch (err) {
+      toast("下载失败：" + errMsg(err));
+    }
+  }
+
+  async function exportSelected() {
+    if (G.exporting) return;
+    var list = selectedAssets();
+    if (!list.length) return;
+    G.exporting = true;
+    list.forEach(function (asset) { asset._exporting = true; });
+    updateSelectionUI();
+    try {
+      await Promise.all(list.map(function (asset) { return ensureLoaded(asset); }));
+      if (G.disposed) return;
+      var unavailable = list.filter(function (asset) { return !isCurrent(asset) || !asset._blob; }).length;
+      if (unavailable) {
+        toast("导出未开始：" + unavailable + " 张图片无法读取，请核对后重新选择");
+        return;
+      }
+      list.forEach(touchCached);
+      if (G.caps && G.caps.downloadFile) {
+        var contents = [];
+        for (var i = 0; i < list.length; i++) {
+          var asset = list[i];
+          var blob = asset._blob;
+          var bytes = new Uint8Array(await blob.arrayBuffer());
+          if (!isCurrent(asset)) throw new Error("图片记录已更新，请重试");
+          var uri = fileUri(asset.path) || asset.resourceUri || (RESOURCE_PREFIX + asset.id);
+          contents.push({ type: "resource", resource: { uri: uri, mimeType: blob.type, blob: bytesToB64(bytes) } });
+        }
+        await rpc("ui/download-file", { contents: contents }, 120000);
+        toast("已交给宿主保存 " + list.length + " 张图片");
+        return;
+      }
+      list.forEach(function (asset) { fallbackDownload(asset, fileNameFor(asset)); });
+    } catch (err) {
+      if (G.disposed) return;
+      toast("未能确认批量导出结果，请检查保存位置后再试：" + errMsg(err));
+    } finally {
+      G.exporting = false;
+      list.forEach(function (asset) { asset._exporting = false; });
+      if (!G.disposed) {
+        updateSelectionUI();
+        trimCache();
+      }
+    }
+  }
+
+  function openDeleteConfirm(ids) {
+    if (G.deleting || G.exporting || !confirmModal.hidden) return;
+    var unique = Array.from(new Set(ids.filter(Boolean)));
+    if (!unique.length) return;
+    G.confirmIds = unique;
+    G.confirmReturnFocus = document.activeElement;
+    confirmText.textContent = "确定删除所选的 " + unique.length + " 张图片吗？这也会从所有会话的画廊移除这些记录。";
+    btnConfirmDelete.disabled = false;
+    btnConfirmDelete.textContent = "确认删除";
+    confirmModal.hidden = false;
+    btnCancelDelete.focus();
+  }
+
+  function closeDeleteConfirm() {
+    if (G.deleting) return;
+    G.confirmIds = [];
+    confirmModal.hidden = true;
+    var origin = G.confirmReturnFocus;
+    G.confirmReturnFocus = null;
+    if (origin && origin.isConnected && !origin.disabled) origin.focus();
+  }
+
+  function deletionSummary(results) {
+    var removed = results.filter(function (item) { return item.removed; }).length;
+    var deletedFiles = results.filter(function (item) { return item.deleted_file; }).length;
+    var labels = { not_found: "记录不存在", missing: "文件已不存在", not_a_file: "路径不是普通文件", delete_failed: "文件删除失败" };
+    var failures = results.filter(function (item) {
+      return !item.removed || (item.reason && item.reason !== "missing");
+    }).map(function (item) {
+      return item.id + "（" + (labels[item.reason] || item.reason || "未知原因") + "）";
+    });
+    var missing = results.filter(function (item) { return item.removed && item.reason === "missing"; }).length;
+    var message = "已删除 " + removed + " 条记录 · " + deletedFiles + " 个磁盘文件";
+    if (missing) message += " · " + missing + " 个文件原本已不存在";
+    if (failures.length) message += "；" + failures.length + " 项需处理：" + failures.join("、");
+    return message;
+  }
+
+  async function confirmDeletion() {
+    if (!G.confirmIds.length || G.deleting) return;
+    var ids = G.confirmIds.slice();
+    G.deleting = true;
+    btnCancelDelete.disabled = true;
+    btnConfirmDelete.disabled = true;
+    btnConfirmDelete.textContent = "删除中…";
+    updateSelectionUI();
+    var results = [];
+    var failure = null;
+    try {
+      for (var offset = 0; offset < ids.length; offset += 200) {
+        var batch = ids.slice(offset, offset + 200);
+        var data = toolPayload(await callTool("remove_asset_record", { ids: batch, delete_file: true }));
+        if (!Array.isArray(data.results) || data.results.length !== batch.length || data.results.some(function (row, index) {
+          return !row || row.id !== batch[index] || typeof row.removed !== "boolean";
+        })) throw new Error("删除结果未完整返回");
+        results = results.concat(data.results);
+      }
+    } catch (err) {
+      failure = err;
+    } finally {
+      G.deleting = false;
+      btnCancelDelete.disabled = false;
+      btnConfirmDelete.disabled = false;
+      btnConfirmDelete.textContent = "确认删除";
+    }
+    if (G.disposed) return;
+    var settled = new Set(results.filter(function (item) { return item.removed || item.reason === "not_found"; })
+      .map(function (item) { return item.id; }));
+    G.selected = G.selected.filter(function (key) { return !settled.has(key); });
+    closeDeleteConfirm();
+    updateSelectionUI();
+    G.sig = "";
+    refresh(false);
+    var message = deletionSummary(results);
+    if (failure) message += "；" + (ids.length - results.length) + " 项未确认，请刷新核对后再试：" + errMsg(failure);
+    toast(message);
+  }
+
+  function requestRemove(asset) {
+    if (!isCurrent(asset)) return;
+    openDeleteConfirm([asset.id]);
+  }
+
+  var ROLE_LABELS = ["编辑底图（保持主体不变）", "构图 / 风格参考", "局部细节参考"];
+
+  function buildReferenceText(list) {
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+      lines.push("图" + (i + 1) + "（" + (ROLE_LABELS[i] || "参考") + "）：" + list[i].path);
+    }
+    return "【选图引用】以下为本轮对话可用的生成图，路径均为工作区绝对路径：\n"
+      + lines.join("\n")
+      + "\n后续改图请直接使用上述精确路径，不要猜测路径或重新生成底图。";
+  }
+
+  function buildTuneText(list) {
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+      lines.push("图" + (i + 1) + "（" + (ROLE_LABELS[i] || "参考") + "）：" + list[i].path);
+    }
+    return "请基于以下图片继续微调（按编号顺序引用）：\n"
+      + lines.join("\n")
+      + "\n修改要求：";
+  }
+
+  function checkPaths(list) {
+    for (var i = 0; i < list.length; i++) {
+      if (!list[i].path) return false;
+    }
+    return true;
+  }
+
+  function referenceToChat() {
+    var list = selectedAssets();
+    if (!list.length || list.length > MAX_REFERENCE_IMAGES || G.deleting) return;
+    if (!checkPaths(list)) {
+      toast("所选记录缺少工作区路径，无法引用");
+      return;
+    }
+    var text = buildReferenceText(list);
+    var structured = {
+      source: "imagegen-studio/gallery",
+      references: list.map(function (a, i) {
+        return {
+          index: i + 1,
+          id: a.id,
+          path: a.path,
+          role: ROLE_LABELS[i] || "参考",
+          format: a.format,
+          width: a.width,
+          height: a.height
+        };
+      })
+    };
+    rpc("ui/update-model-context", { content: [{ type: "text", text: text }], structuredContent: structured }, 20000)
+      .then(function () {
+        toast("已引用 " + list.length + " 张图到下一轮上下文");
+      })
+      .catch(function (err) {
+        if (G.disposed) return;
+        copyText(text).then(function (ok) {
+          toast(ok ? "宿主不支持上下文注入，引用文本已复制" : "引用失败：" + errMsg(err));
+        });
+      });
+  }
+
+  function tuneInChat() {
+    var list = selectedAssets();
+    if (!list.length || list.length > MAX_REFERENCE_IMAGES || G.deleting) return;
+    if (!checkPaths(list)) {
+      toast("所选记录缺少工作区路径，无法微调");
+      return;
+    }
+    var text = buildTuneText(list);
+    rpc("ui/message", { role: "user", content: [{ type: "text", text: text }] }, 20000)
+      .then(function () {
+        toast("已发送微调指令");
+      })
+      .catch(function (err) {
+        if (G.disposed) return;
+        copyText(text).then(function (ok) {
+          toast(ok ? "宿主未接收消息，微调指令已复制" : "发送失败：" + errMsg(err));
+        });
+      });
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+
+  btnRefresh.addEventListener("click", function () {
+    if (G.disposed) return;
+    G.assets.forEach(function (asset) {
+      if (asset._status === "error") asset._status = "";
+      if (asset._thumbError) releaseCached(asset);
+    });
+    G.sig = "";
+    refresh(true);
+  });
+
+  search.addEventListener("input", function () {
+    G.query = search.value || "";
+    renderGrid();
+  });
+
+  chips.addEventListener("click", function (event) {
+    var target = event.target;
+    while (target && target !== chips && !(target.getAttribute && target.getAttribute("data-filter"))) {
+      target = target.parentNode;
+    }
+    if (!target || target === chips) return;
+    var filter = target.getAttribute("data-filter");
+    if (!filter || filter === G.filter) return;
+    G.filter = filter;
+    renderGrid();
+  });
+
+  btnSelectVisible.addEventListener("click", selectVisible);
+  btnClear.addEventListener("click", function () {
+    if (G.deleting) return;
+    G.selected = [];
+    updateSelectionUI();
+    trimCache();
+  });
+
+  btnContext.addEventListener("click", referenceToChat);
+  btnTune.addEventListener("click", tuneInChat);
+  btnManage.addEventListener("click", function () { setManage(!G.manage); });
+  btnSettings.addEventListener("click", openSettings);
+  btnSaveSettings.addEventListener("click", saveSettings);
+  btnTestProvider.addEventListener("click", testProvider);
+  btnClearKey.addEventListener("click", requestClearKey);
+  setApiKey.addEventListener("input", function () {
+    if (setApiKey.value) {
+      G.clearKeyRequested = false;
+      btnClearKey.textContent = "清除";
+    }
+  });
+  btnExport.addEventListener("click", exportSelected);
+  btnDelete.addEventListener("click", function () {
+    openDeleteConfirm(selectedAssets().map(function (asset) { return asset.id; }));
+  });
+  btnCancelDelete.addEventListener("click", closeDeleteConfirm);
+  btnConfirmDelete.addEventListener("click", confirmDeletion);
+  confirmModal.addEventListener("click", function (event) {
+    if (event.target === confirmModal) closeDeleteConfirm();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (!confirmModal.hidden && event.key === "Escape") closeDeleteConfirm();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && G.initDone) refresh(false);
+  });
+
+  /* ---------------- 启动 ---------------- */
+
+  if (!observer) {
+    gridWrap.addEventListener("scroll", sampleProximity, { passive: true });
+    window.addEventListener("resize", sampleProximity);
+  }
+  window.addEventListener("pagehide", function (event) { if (!event.persisted) cleanup(); });
+  connect();
+})();
+</script>
+</body>
+</html>

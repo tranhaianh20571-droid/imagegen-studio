@@ -1,0 +1,17 @@
+#!/bin/sh
+# SessionStart: points image requests at the imagegen-studio skill and its MCP tools, so the agent
+# calls generate_image / generate_gif / edit_image instead of writing Python, ffmpeg or SVG scripts.
+# The context is one fixed constant (254 UTF-8 bytes) so it never perturbs the prompt cache, and it
+# is emitted as JSON \uXXXX escapes so stdout stays pure ASCII under any console code page.
+# Every failure path exits 0 without output, so a missing skill or script never blocks a session.
+
+root=${CLAUDE_PLUGIN_ROOT:-${ZCODE_PLUGIN_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." 2>/dev/null && pwd)}}
+case "$root" in
+  *\\*) command -v cygpath >/dev/null 2>&1 && root=$(cygpath -u "$root") ;;
+esac
+[ -n "$root" ] || exit 0
+[ -r "$root/skills/imagegen-studio/SKILL.md" ] || exit 0
+
+printf '%s' '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"\u751f\u56fe\u002fGIF\u0020\u5148\u52a0\u8f7d\u0020`imagegen\u002dstudio`\u0020skill\u0020\u8c03\u5de5\u5177\uff0c\u7981\u6b62\u624b\u5199\u811a\u672c\u3002N\u22652\u0020\u5f20\u56fe\u53ea\u8c03\u7528\u4e00\u6b21\u0020generate_image\uff1a\u76f8\u540c\u7528\u0020prompt\u002bn\uff1b\u4e0d\u540c\u7528\u0020prompts\u0020\u6570\u7ec4\uff0c\u6bcf\u6761\u5355\u56fe\u3001prompt\u0020\u4f5c\u6807\u9898\uff1b\u62fc\u56fe\u002f\u5bf9\u6bd4\u56fe\u002f\u4e5d\u5bab\u683c\u0020n=1\u0020\u5199\u5b8c\u6574\u62fc\u56fe\u3002"}}'
+printf '\n'
+exit 0

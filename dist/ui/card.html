@@ -1,0 +1,2546 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>生图结果</title>
+<style>
+  :root{
+    color-scheme: light;
+    --ig-bg: var(--color-background-secondary, #ffffff);
+    --ig-panel: var(--color-background-primary, #f7f7f9);
+    --ig-fg: var(--color-text-primary, #1d1f24);
+    --ig-fg2: var(--color-text-secondary, #5a5f6a);
+    --ig-fg3: var(--color-text-tertiary, #8b919c);
+    --ig-border: var(--color-border-primary, rgba(18,20,24,.10));
+    --ig-border-strong: var(--color-border-secondary, rgba(18,20,24,.18));
+    --ig-surface: var(--color-background-tertiary, rgba(18,20,24,.045));
+    --ig-hover: var(--color-background-ghost, rgba(18,20,24,.07));
+    --ig-accent: var(--color-text-info, #2563eb);
+    --ig-accent-bg: var(--color-background-info, rgba(37,99,235,.10));
+    --ig-accent-fg: #ffffff;
+    --ig-warn: var(--color-text-warning, #8a6100);
+    --ig-warn-bg: var(--color-background-warning, rgba(138,97,0,.10));
+    --ig-danger: var(--color-text-danger, #b42323);
+    --ig-danger-bg: var(--color-background-danger, rgba(180,35,35,.09));
+    --ig-ok: var(--color-text-success, #1a7f37);
+    --ig-check: rgba(128,128,128,.10);
+    --ig-media-bg: rgba(128,128,128,.045);
+    --ig-code: rgba(128,128,128,.075);
+    --ig-radius: 14px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --ig-bg: var(--color-background-secondary, #1f2023);
+    --ig-panel: var(--color-background-primary, #17181a);
+    --ig-fg: var(--color-text-primary, #e5e7eb);
+    --ig-fg2: var(--color-text-secondary, rgba(229,231,235,.66));
+    --ig-fg3: var(--color-text-tertiary, rgba(229,231,235,.40));
+    --ig-border: var(--color-border-primary, rgba(255,255,255,.10));
+    --ig-border-strong: var(--color-border-secondary, rgba(255,255,255,.20));
+    --ig-surface: var(--color-background-tertiary, rgba(255,255,255,.06));
+    --ig-hover: var(--color-background-ghost, rgba(255,255,255,.09));
+    --ig-accent: var(--color-text-info, #7aa7ff);
+    --ig-accent-bg: var(--color-background-info, rgba(122,167,255,.16));
+    --ig-accent-fg: #0c1524;
+    --ig-warn: var(--color-text-warning, #e0b352);
+    --ig-warn-bg: var(--color-background-warning, rgba(224,179,82,.14));
+    --ig-danger: var(--color-text-danger, #ff8f8f);
+    --ig-danger-bg: var(--color-background-danger, rgba(255,143,143,.12));
+    --ig-ok: var(--color-text-success, #6fd08c);
+    --ig-check: rgba(255,255,255,.055);
+    --ig-media-bg: rgba(255,255,255,.025);
+    --ig-code: rgba(255,255,255,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    body{background:#1f2023}
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html{background:var(--ig-bg)}
+  body{
+    background:var(--ig-bg);
+    color:var(--ig-fg);
+    font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:12px;
+    overflow-x:hidden;
+  }
+  button{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--ig-accent);outline-offset:1px}
+
+  .hd{display:flex;align-items:center;gap:8px;margin:0 2px 10px;min-height:26px}
+  .hd .dot{width:7px;height:7px;border-radius:50%;background:var(--ig-fg3);flex:none;transition:background .2s}
+  .hd .dot.generating{background:var(--ig-accent);animation:igpulse 1.3s ease-in-out infinite}
+  .hd .dot.ready{background:var(--ig-ok)}
+  .hd .dot.partial{background:var(--ig-warn)}
+  .hd .dot.error{background:var(--ig-danger)}
+  .hd h1{font-size:13px;font-weight:600;margin:0;letter-spacing:.01em;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .hd .count{font-size:11.5px;color:var(--ig-fg3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hd .spacer{flex:1}
+  .hd .btn{height:25px;padding:0 8px}
+
+  .btn{
+    appearance:none;border:1px solid var(--ig-border);background:var(--ig-surface);
+    color:var(--ig-fg);height:26px;padding:0 9px;border-radius:8px;
+    font-size:11.5px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;
+    gap:4px;white-space:nowrap;transition:background .12s,border-color .12s,opacity .12s;
+  }
+  .btn:hover{background:var(--ig-hover);border-color:var(--ig-border-strong)}
+  .btn:active{background:var(--ig-surface)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:var(--ig-accent-bg);border-color:transparent;color:var(--ig-accent);font-weight:500}
+  .btn.primary:hover{filter:brightness(.97)}
+  .btn.ghost{background:transparent}
+
+  .assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:10px;align-items:start}
+  .asset{
+    border:1px solid var(--ig-border);border-radius:var(--ig-radius);
+    background:var(--ig-panel);overflow:hidden;display:flex;flex-direction:column;min-width:0;
+    box-shadow:0 1px 2px rgba(0,0,0,.03);
+  }
+  .media-wrap{position:relative;min-width:0}
+  .media{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    aspect-ratio:var(--ig-preview-ratio, 4 / 3);min-height:120px;max-height:380px;overflow:hidden;
+    background-color:var(--ig-media-bg);
+    background-image:
+      linear-gradient(45deg,var(--ig-check) 25%,transparent 25%,transparent 75%,var(--ig-check) 75%),
+      linear-gradient(45deg,var(--ig-check) 25%,transparent 25%,transparent 75%,var(--ig-check) 75%);
+    background-size:16px 16px;
+    background-position:0 0,8px 8px;
+  }
+  .media.zoomable{cursor:zoom-in}
+  .media img,.media canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:scale-down}
+  .media img.pending{visibility:hidden}
+  :root[data-display-mode="fullscreen"] .media{max-height:clamp(260px,70vh,820px)}
+  .media img{-webkit-user-drag:none;user-select:none}
+
+  .asset-select{
+    position:absolute;left:8px;top:8px;z-index:3;width:16px;height:16px;margin:0;
+    accent-color:var(--ig-accent);cursor:pointer;
+  }
+  .badges{position:absolute;left:32px;top:8px;display:flex;gap:4px;pointer-events:none;max-width:calc(100% - 84px);flex-wrap:wrap}
+  .chip{
+    font-size:10px;line-height:1;padding:4px 6px;border-radius:6px;
+    background:rgba(16,18,22,.62);color:#fff;letter-spacing:.04em;
+    backdrop-filter:blur(4px);white-space:nowrap;
+  }
+  .chip.soft{background:rgba(16,18,22,.42)}
+  .pause{
+    position:absolute;right:8px;bottom:8px;z-index:2;
+    appearance:none;border:0;border-radius:7px;padding:5px 8px;
+    background:rgba(16,18,22,.66);color:#fff;font-size:10.5px;line-height:1;cursor:pointer;
+    backdrop-filter:blur(4px);
+  }
+  .pause:hover{background:rgba(16,18,22,.82)}
+
+  .info{padding:8px 10px 0;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .info .model{font-size:11.5px;font-weight:600;color:var(--ig-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .info .meta{font-size:11px;color:var(--ig-fg2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .info .path{font-size:10.5px;color:var(--ig-fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  .info .note{font-size:10.5px;line-height:1.45;color:var(--ig-warn);background:var(--ig-warn-bg);border-radius:6px;padding:4px 6px;margin-top:3px}
+  .slot-state{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    padding:22px 14px;text-align:center;color:var(--ig-fg2);font-size:12px;
+  }
+  .slot-state .reason{color:var(--ig-danger);font-size:11px;line-height:1.5;overflow-wrap:anywhere;max-width:100%}
+  .slot-state .hint-sub{color:var(--ig-fg3);font-size:10.5px}
+  .job-notice{
+    margin:0 0 10px;padding:7px 10px;border-radius:8px;background:var(--ig-warn-bg);
+    color:var(--ig-warn);font-size:11.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .job-notice.error{background:var(--ig-danger-bg,var(--ig-warn-bg));color:var(--ig-danger)}
+  .job-notice .btn{height:23px;font-size:10.5px}
+  .src{
+    margin:0;max-height:200px;overflow:auto;padding:9px 10px;
+    border-top:1px solid var(--ig-border);background:var(--ig-code);
+    font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    white-space:pre-wrap;word-break:break-word;color:var(--ig-fg2);
+  }
+  .result-note{margin:0 0 10px;padding:6px 9px;border-radius:8px;background:var(--ig-warn-bg);color:var(--ig-warn);font-size:11.5px;overflow-wrap:anywhere}
+  .hint{font-size:10.5px;color:var(--ig-fg3);text-align:center;margin:9px 0 2px}
+
+  .state{
+    border:1px dashed var(--ig-border);border-radius:12px;
+    padding:22px 16px;text-align:center;color:var(--ig-fg2);
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .state .row{display:flex;align-items:center;gap:8px;font-size:12.5px}
+  .state .sub{font-size:11px;color:var(--ig-fg3);max-width:460px;line-height:1.5}
+  .state.err{color:var(--ig-danger);border-color:var(--ig-border)}
+  .state .prompt{font-size:11px;color:var(--ig-fg3);max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+  .spinner{width:13px;height:13px;border-radius:50%;border:2px solid var(--ig-border-strong);border-top-color:var(--ig-accent);animation:igspin .8s linear infinite;flex:none}
+  .loading-pad{display:flex;flex-direction:column;align-items:center;gap:7px;padding:26px 12px;color:var(--ig-fg3);font-size:11px}
+  .loading-pad .bar{width:96px;height:3px;border-radius:2px;background:var(--ig-border);overflow:hidden}
+  .loading-pad .bar i{display:block;height:100%;width:0;background:var(--ig-accent);transition:width .2s}
+  .media-error{padding:8px 14px;text-align:center;overflow-wrap:anywhere;max-width:100%;font-size:11.5px;color:var(--ig-danger);display:flex;flex-direction:column;gap:8px;align-items:center}
+
+  .media-error span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+  #toasts{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;max-width:92vw}
+  .toast{
+    background:rgba(24,25,29,.94);color:#fff;padding:7px 12px;border-radius:9px;
+    font-size:11.5px;box-shadow:0 6px 20px rgba(0,0,0,.28);
+    opacity:0;transform:translateY(4px);transition:opacity .16s,transform .16s;
+    max-width:100%;word-break:break-all;text-align:center;
+  }
+  .toast.in{opacity:1;transform:none}
+
+  .lb{position:fixed;inset:0;z-index:80;display:none;background:rgba(8,9,11,.9);backdrop-filter:blur(8px)}
+  .lb.open{display:block}
+  .lb-stage{position:absolute;inset:52px 20px 46px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:grab;touch-action:none}
+  .lb-stage.dragging{cursor:grabbing}
+  .lb-stage img{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-drag:none}
+  .lb-bar{position:absolute;right:12px;top:10px;display:flex;gap:6px;align-items:center}
+  .lb-btn{
+    appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);
+    color:#f2f3f5;height:28px;min-width:30px;padding:0 9px;border-radius:8px;font-size:11.5px;cursor:pointer;
+  }
+  .lb-btn:hover{background:rgba(255,255,255,.16)}
+  .lb-pct{color:rgba(255,255,255,.62);font-size:11px;min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+  .lb-cap{
+    position:absolute;left:12px;right:12px;bottom:12px;text-align:center;
+    font-size:11px;color:rgba(255,255,255,.55);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  .context-menu{
+    position:fixed;z-index:100;min-width:148px;padding:5px;border:1px solid var(--ig-border-strong);
+    border-radius:10px;background:var(--ig-panel);box-shadow:0 10px 30px rgba(0,0,0,.24);
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .context-menu[hidden]{display:none}
+  .context-menu button{
+    appearance:none;border:0;background:transparent;color:var(--ig-fg);text-align:left;
+    padding:7px 9px;border-radius:6px;font-size:12px;cursor:pointer;
+  }
+  .context-menu button:hover,.context-menu button:focus-visible{background:var(--ig-hover);outline:none}
+  .context-menu button:disabled{opacity:.4;cursor:default}
+  .context-menu .sep{height:1px;background:var(--ig-border);margin:3px 4px}
+
+  @keyframes igspin{to{transform:rotate(360deg)}}
+  @keyframes igpulse{0%,100%{opacity:.45}50%{opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
+  @media (max-width:460px){
+    body{padding:10px}
+    .hd{flex-wrap:wrap;gap:5px}
+    .assets{grid-template-columns:minmax(0,1fr)}
+    :root:not([data-display-mode="fullscreen"]) .media{min-height:100px;max-height:310px}
+  }
+</style>
+</head>
+<body>
+  <header class="hd">
+    <span class="dot" id="hdDot" aria-hidden="true"></span>
+    <h1 id="hdTitle" title="生图结果">生图结果</h1>
+    <span class="count" id="hdCount"></span>
+    <span class="spacer"></span>
+    <button type="button" class="btn ghost" id="btnSelectAll" disabled>全选</button>
+    <button type="button" class="btn ghost" id="btnDownload" disabled>另存为(0)</button>
+    <button type="button" class="btn ghost" id="btnDisplayMode" disabled>全屏</button>
+    <button type="button" class="btn ghost" id="btnGallery" disabled>侧栏画廊</button>
+  </header>
+  <main id="stage" aria-live="polite">
+    <div class="state"><div class="row"><span class="spinner"></span><span>正在等待生成结果…</span></div></div>
+  </main>
+  <div id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <div class="context-menu" id="contextMenu" role="menu" aria-label="图片操作" hidden>
+    <button type="button" id="menuCopy" role="menuitem">复制路径</button>
+    <button type="button" id="menuTune" role="menuitem">微调此图</button>
+    <button type="button" id="menuZoom" role="menuitem">放大查看</button>
+    <div class="sep" id="menuSep" hidden></div>
+    <button type="button" id="menuSource" role="menuitem" hidden>查看源码</button>
+  </div>
+
+  <div class="lb" id="lb" aria-hidden="true" role="dialog" aria-label="图片放大预览">
+    <div class="lb-stage" id="lbStage"><img id="lbImg" alt="图片预览"></div>
+    <div class="lb-bar">
+      <button type="button" class="lb-btn" id="lbOut" aria-label="缩小">−</button>
+      <span class="lb-pct" id="lbPct">100%</span>
+      <button type="button" class="lb-btn" id="lbIn" aria-label="放大">＋</button>
+      <button type="button" class="lb-btn" id="lbFit">适应</button>
+      <button type="button" class="lb-btn" id="lbClose">关闭</button>
+    </div>
+    <div class="lb-cap" id="lbCap"></div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+   * imagegen-studio 内联结果卡片
+   * 协议：MCP Apps（@modelcontextprotocol/ext-apps）
+   *  - ui/initialize -> ui/notifications/initialized 握手
+   *  - ui/notifications/tool-result 读取结果
+   *  - resources/read 拉取资产（单块 / 2 MiB 分块）
+   *  - ui/download-file / ui/message / tools/call open_gallery
+   * 安全：无外链；SVG 仅经 Blob URL + <img> 渲染，源码仅作文本展示。
+   * ============================================================ */
+
+  var PROTOCOL_VERSION = "2026-01-26";
+  var RESOURCE_PREFIX = "ui://imagegen-studio/asset/";
+  var ASSET_ID = /^[A-Za-z0-9_-]{4,64}$/;
+  var MIME_BY_FORMAT = {
+    png: "image/png",
+    jpeg: "image/jpeg",
+    jpg: "image/jpeg",
+    webp: "image/webp",
+    gif: "image/gif",
+    svg: "image/svg+xml"
+  };
+  var EXT_BY_MIME = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "image/svg+xml": "svg"
+  };
+  var SAFE_MIME = {
+    "image/png": 1,
+    "image/jpeg": 1,
+    "image/webp": 1,
+    "image/gif": 1,
+    "image/svg+xml": 1
+  };
+
+  /* ---------------- DOM helpers ---------------- */
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+        var v = attrs[k];
+        if (v === undefined || v === null || v === false) continue;
+        if (k === "text") {
+          node.textContent = String(v);
+        } else if (k === "className") {
+          node.className = String(v);
+        } else if (k === "dataset") {
+          for (var d in v) {
+            if (Object.prototype.hasOwnProperty.call(v, d)) node.dataset[d] = String(v[d]);
+          }
+        } else if (k === "style" && typeof v === "object") {
+          for (var s in v) {
+            if (Object.prototype.hasOwnProperty.call(v, s)) node.style.setProperty(s, String(v[s]));
+          }
+        } else if (k === "on" && typeof v === "object") {
+          for (var ev in v) {
+            if (Object.prototype.hasOwnProperty.call(v, ev)) node.addEventListener(ev, v[ev]);
+          }
+        } else if (v === true) {
+          node.setAttribute(k, "");
+        } else {
+          node.setAttribute(k, String(v));
+        }
+      }
+    }
+    if (children) {
+      var list = Array.isArray(children) ? children : [children];
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c === undefined || c === null || c === false) continue;
+        node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+    }
+    return node;
+  }
+
+  function clear(node) {
+    while (node && node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function errMsg(err) {
+    if (!err) return "未知错误";
+    if (typeof err === "string") return err;
+    if (err.message) return String(err.message);
+    return String(err);
+  }
+
+  /* ---------------- JSON-RPC over postMessage ---------------- */
+
+  var pending = new Map();
+  var nextId = 1;
+
+  function post(message) {
+    try {
+      var target = window.parent || window;
+      target.postMessage(message, "*");
+    } catch (err) {
+      /* host may be gone */
+    }
+  }
+
+  function rpc(method, params, timeoutMs, run) {
+    var timeout = typeof timeoutMs === "number" ? timeoutMs : 30000;
+    return new Promise(function (resolve, reject) {
+      if (S.disposed || (run && run !== S.run)) return reject(new Error("视图已过期"));
+      var id = nextId++;
+      var timer = setTimeout(function () {
+        pending.delete(id);
+        var error = new Error("宿主请求超时：" + method);
+        error.hostTimeout = true;
+        reject(error);
+      }, timeout);
+      pending.set(id, { resolve: resolve, reject: reject, timer: timer, run: run });
+      post({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    });
+  }
+
+  function notify(method, params) {
+    post({ jsonrpc: "2.0", method: method, params: params || {} });
+  }
+
+  function respond(id, result) {
+    post({ jsonrpc: "2.0", id: id, result: result || {} });
+  }
+
+  function respondError(id, code, message) {
+    post({ jsonrpc: "2.0", id: id, error: { code: code, message: message } });
+  }
+
+  /* ---------------- 应用状态 ---------------- */
+
+  var S = {
+    caps: {},
+    context: {},
+    initDone: false,
+    queuedToolResult: null,
+    assets: [],
+    selected: [],
+    job: null,
+    run: null,
+    title: "",
+    summary: null,
+    phase: "waiting",      /* waiting | generating | job | assets | error | empty */
+    error: "",
+    prompt: "",
+    displayMode: "inline",
+    hostTheme: false,
+    disposed: false
+  };
+
+  var stage = document.getElementById("stage");
+  var hdTitle = document.getElementById("hdTitle");
+  var hdCount = document.getElementById("hdCount");
+  var hdDot = document.getElementById("hdDot");
+  var btnSelectAll = document.getElementById("btnSelectAll");
+  var btnDownload = document.getElementById("btnDownload");
+  var btnDisplayMode = document.getElementById("btnDisplayMode");
+  var btnGallery = document.getElementById("btnGallery");
+  var toasts = document.getElementById("toasts");
+  var contextMenu = document.getElementById("contextMenu");
+  var menuCopy = document.getElementById("menuCopy");
+  var menuTune = document.getElementById("menuTune");
+  var menuZoom = document.getElementById("menuZoom");
+  var menuSep = document.getElementById("menuSep");
+  var menuSource = document.getElementById("menuSource");
+  var contextAsset = null;
+  var contextFocus = null;
+
+  /* ---------------- 主题 ---------------- */
+
+  var mediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function setTheme(theme, fromHost) {
+    if (theme !== "light" && theme !== "dark") return;
+    if (fromHost) S.hostTheme = true;
+    document.documentElement.dataset.theme = theme;
+  }
+
+  if (!S.hostTheme && mediaQuery) setTheme(mediaQuery.matches ? "dark" : "light", false);
+  if (mediaQuery && mediaQuery.addEventListener) {
+    mediaQuery.addEventListener("change", function (e) {
+      if (!S.disposed && !S.hostTheme) setTheme(e.matches ? "dark" : "light", false);
+    });
+  }
+
+  function syncDisplayModeButton() {
+    document.documentElement.dataset.displayMode = S.displayMode;
+    var isFull = S.displayMode === "fullscreen";
+    btnDisplayMode.textContent = isFull ? "收起" : "全屏";
+    btnDisplayMode.setAttribute("aria-label", isFull ? "切换回内联卡片" : "全屏展开卡片");
+  }
+
+  function applyHostContext(ctx, fromHost) {
+    if (!ctx || typeof ctx !== "object") return;
+    if (ctx.theme) setTheme(ctx.theme, !!fromHost);
+    if (ctx.displayMode === "inline" || ctx.displayMode === "fullscreen") {
+      S.displayMode = ctx.displayMode;
+      syncDisplayModeButton();
+    }
+    var vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === "object") {
+      var root = document.documentElement;
+      for (var name in vars) {
+        if (!Object.prototype.hasOwnProperty.call(vars, name)) continue;
+        if (!/^--[A-Za-z0-9_-]+$/.test(name)) continue;
+        var value = vars[name];
+        if (typeof value === "string" || typeof value === "number") {
+          root.style.setProperty(name, String(value));
+        }
+      }
+    }
+    S.context = Object.assign({}, S.context, ctx);
+  }
+
+  /* ---------------- 宿主消息 ---------------- */
+
+  window.addEventListener("message", function (event) {
+    if (S.disposed || (event.source && event.source !== window.parent)) return;
+    var data = event.data;
+    if (!data || typeof data !== "object" || data.jsonrpc !== "2.0") return;
+
+    if (data.id !== undefined && (Object.prototype.hasOwnProperty.call(data, "result") || Object.prototype.hasOwnProperty.call(data, "error"))) {
+      var slot = pending.get(data.id);
+      if (!slot) return;
+      pending.delete(data.id);
+      clearTimeout(slot.timer);
+      if (data.error) {
+        var error = new Error(data.error.message || "宿主返回错误");
+        if (data.error.code !== undefined) error.code = data.error.code;
+        error.data = data.error.data;
+        slot.reject(error);
+      } else {
+        slot.resolve(data.result);
+      }
+      return;
+    }
+
+    if (typeof data.method !== "string") return;
+    handleHostMessage(data);
+  });
+
+  function handleHostMessage(message) {
+    var method = message.method;
+    var params = message.params || {};
+
+    if (method === "ui/notifications/tool-result") {
+      onToolResult(params);
+      return;
+    }
+    if (method === "ui/notifications/host-context-changed") {
+      applyHostContext(params, true);
+      return;
+    }
+    if (method === "ui/notifications/tool-input" || method === "ui/notifications/tool-input-partial") {
+      onToolInput(params);
+      return;
+    }
+    if (method === "ui/resource-teardown") {
+      if (message.id !== undefined) respond(message.id, {});
+      cleanup();
+      return;
+    }
+    if (method === "ui/notifications/request-teardown") {
+      cleanup();
+      return;
+    }
+    if (method === "ui/notifications/tool-cancelled") {
+      if (S.job && S.job.status === "running") interruptJob("工具调用已取消");
+      else if (!S.assets.length) {
+        S.phase = "empty";
+        S.error = "工具调用已取消。";
+        render();
+      }
+      return;
+    }
+    if (method === "ping") {
+      if (message.id !== undefined) respond(message.id, {});
+      return;
+    }
+    if (message.id !== undefined) {
+      respondError(message.id, -32601, "Method not found: " + method);
+    }
+  }
+
+  function onToolInput(params) {
+    var args = params.arguments || params.input || params;
+    var prompt = args && (args.prompt || args.instruction);
+    if (prompt && S.phase === "waiting") {
+      S.prompt = String(prompt);
+      S.phase = "generating";
+      render();
+    }
+  }
+
+  function onToolResult(params) {
+    markResultReceived();
+    if (!S.initDone) {
+      S.queuedToolResult = params;
+      return;
+    }
+    consumeToolResult(params);
+  }
+
+  function assetIsCurrent(asset) {
+    return !S.disposed && !!asset._run && asset._run === S.run;
+  }
+
+  function releasePreview(asset) {
+    var ui = asset._ui;
+    if (ui && ui.img) {
+      var img = ui.img;
+      var run = asset._run;
+      if (run.visibility) run.visibility.unobserve(img);
+      run.visibleImages.delete(img);
+      img.onload = img.onerror = null;
+      img.removeAttribute("src");
+      ui.img = null;
+    }
+    if (asset._url) URL.revokeObjectURL(asset._url);
+    asset._url = "";
+    asset._previewUrl = "";
+    asset._bytes = null;
+    asset._text = "";
+  }
+
+  function discardResult() {
+    if (S.job) clearTimeout(S.job.timer);
+    S.job = null;
+    S.selected = [];
+    closeContextMenu(false);
+    var old = S.run;
+    S.run = null;
+    if (old) {
+      if (old.visibility) old.visibility.disconnect();
+      old.visibleImages.clear();
+      if (old.paintFrame) cancelAnimationFrame(old.paintFrame);
+      pending.forEach(function (slot, id) {
+        if (slot.run !== old) return;
+        pending.delete(id);
+        clearTimeout(slot.timer);
+        slot.reject(new Error("生成结果已更新"));
+      });
+    }
+    closeLightbox();
+    S.assets.forEach(function (asset) {
+      releasePreview(asset);
+      asset._ui = null;
+      asset._run = null;
+    });
+    S.assets = [];
+    S.title = "";
+    S.summary = null;
+  }
+
+  function cleanup() {
+    if (S.disposed) return;
+    S.disposed = true;
+    S.queuedToolResult = null;
+    discardResult();
+    clearTimeout(sizeTimer);
+    if (resizeObserver) resizeObserver.disconnect();
+    pending.forEach(function (slot) {
+      clearTimeout(slot.timer);
+      slot.reject(new Error("视图已销毁"));
+    });
+    pending.clear();
+    clear(stage);
+    clear(toasts);
+  }
+
+  /* ---------------- 握手 ---------------- */
+
+  function connect() {
+    var attempts = 0;
+
+    function tryOnce() {
+      if (S.disposed) return Promise.resolve();
+      attempts++;
+      return rpc("ui/initialize", {
+        appInfo: { name: "imagegen-studio-card", version: "0.2.0", title: "生图结果" },
+        appCapabilities: { tools: { listChanged: false }, availableDisplayModes: ["inline", "fullscreen"] },
+        protocolVersion: PROTOCOL_VERSION
+      }, 15000).then(function (res) {
+        if (S.disposed) return;
+        S.caps = (res && res.hostCapabilities) || {};
+        applyHostContext((res && res.hostContext) || {}, true);
+        notify("ui/notifications/initialized", {});
+        S.initDone = true;
+      }).catch(function (err) {
+        if (S.disposed || attempts >= 3) throw err;
+        return sleep(350 * attempts).then(tryOnce);
+      });
+    }
+
+    tryOnce().then(function () {
+      if (S.disposed) return;
+      btnGallery.disabled = false;
+      btnDisplayMode.disabled = false;
+      syncDisplayModeButton();
+      setupResize();
+      if (S.queuedToolResult) {
+        var queued = S.queuedToolResult;
+        S.queuedToolResult = null;
+        consumeToolResult(queued);
+      } else {
+        render();
+      }
+      sendSizeChanged();
+    }).catch(function (err) {
+      if (S.disposed) return;
+      S.phase = "error";
+      S.error = "无法连接宿主：" + errMsg(err);
+      render();
+    });
+  }
+
+  /* ---------------- 结果解析 ---------------- */
+
+  function tryParseJson(text) {
+    if (typeof text !== "string") return null;
+    var s = text.trim();
+    if (!s) return null;
+    var fence = s.match(/^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i);
+    if (fence) s = fence[1].trim();
+    if (s.charAt(0) !== "{" && s.charAt(0) !== "[") return null;
+    try { return JSON.parse(s); } catch (err) { return null; }
+  }
+
+  function pickAssetArray(value, depth) {
+    if (depth > 4 || value === null || value === undefined) return null;
+    if (typeof value === "string") {
+      var fromString = tryParseJson(value);
+      return fromString ? pickAssetArray(fromString, depth + 1) : null;
+    }
+    if (Array.isArray(value)) {
+      if (!value.length) return null;
+      return value;
+    }
+    if (typeof value !== "object") return null;
+    if (Array.isArray(value.assets)) return value.assets;
+    if (Array.isArray(value.asset_ids)) return value.asset_ids;
+    if (typeof value.assets === "string") {
+      var assetsJson = tryParseJson(value.assets);
+      if (assetsJson) {
+        var fromAssets = pickAssetArray(assetsJson, depth + 1);
+        if (fromAssets) return fromAssets;
+      }
+    }
+    if (Array.isArray(value.images)) return value.images;
+    if (Array.isArray(value.items)) return value.items;
+    if (value.asset && typeof value.asset === "object") return [value.asset];
+    if (value.result) {
+      var r = pickAssetArray(value.result, depth + 1);
+      if (r) return r;
+    }
+    if (value.data) {
+      var d = pickAssetArray(value.data, depth + 1);
+      if (d) return d;
+    }
+    if (value.structuredContent) {
+      var sc = pickAssetArray(value.structuredContent, depth + 1);
+      if (sc) return sc;
+    }
+    return null;
+  }
+
+  function widgetPayload(result) {
+    var payload = result && result._meta && result._meta["imagegen-studio"];
+    return payload && typeof payload === "object" && !Array.isArray(payload) ? payload : null;
+  }
+
+  function jobFromResult(params, candidates) {
+    candidates = candidates || resultCandidates(params || {});
+    for (var i = 0; i < candidates.length; i++) {
+      var value = candidates[i];
+      if (!value || typeof value !== "object" || typeof value.job_id !== "string" || !value.job_id) continue;
+      var count = Math.max(1, Math.min(4, Math.round(firstNum(value.count)) || 1));
+      return {
+        id: value.job_id,
+        kind: firstString(value.kind) || "generate",
+        count: count,
+        prompt: firstString(value.prompt),
+        usePromptTitle: value.use_prompt_title === true,
+        size: value.size || ""
+      };
+    }
+    return null;
+  }
+
+  function resultCandidates(params) {
+    var wrapped = params.toolResult || params.result;
+    var candidates = [widgetPayload(params), widgetPayload(wrapped), params.structuredContent,
+      params._meta && params._meta.structuredContent, wrapped && wrapped.structuredContent,
+      wrapped, params];
+    function addContent(result) {
+      if (!result || !Array.isArray(result.content)) return;
+      result.content.forEach(function (block) {
+        if (!block || typeof block !== "object") return;
+        var text = block.type === "text" ? block.text : block.type === "resource" && block.resource && block.resource.text;
+        var parsed = tryParseJson(text);
+        if (parsed) candidates.push(parsed);
+      });
+    }
+    addContent(params);
+    addContent(wrapped);
+    return candidates;
+  }
+
+  function extractAssets(candidates) {
+    for (var c = 0; c < candidates.length; c++) {
+      var arr = pickAssetArray(candidates[c], 0);
+      if (arr) {
+        var out = arr.map(normalizeAsset).filter(Boolean);
+        if (out.length) return dedupeAssets(out);
+      }
+    }
+    return [];
+  }
+
+  function resultSummary(candidates, assets, isError) {
+    var count, failed, partial, preview, needsPaths;
+    candidates.forEach(function (value) {
+      if (!value || typeof value !== "object") return;
+      if (count === undefined && Number.isSafeInteger(value.count) && value.count >= 0 &&
+        (pickAssetArray(value, 0) || !value.job_id || value.awaited === true)) count = value.count;
+      if (failed === undefined && Number.isSafeInteger(value.failed_variants) && value.failed_variants >= 0) failed = value.failed_variants;
+      if (partial === undefined && typeof value.partial === "boolean") partial = value.partial;
+      if (needsPaths === undefined && typeof value.assets_need_paths === "boolean") needsPaths = value.assets_need_paths;
+      if (!preview && typeof value.error_preview === "string") preview = value.error_preview.trim();
+    });
+    return { count: Math.max(count || 0, assets.length),
+      failed: failed === undefined && (partial || isError) ? null : failed || 0, preview: preview || "", needsPaths: needsPaths === true };
+  }
+
+  function firstString() {
+    for (var i = 0; i < arguments.length; i++) {
+      var v = arguments[i];
+      if (typeof v === "string" && v) return v;
+    }
+    return "";
+  }
+
+  function firstNum() {
+    for (var i = 0; i < arguments.length; i++) {
+      var v = arguments[i];
+      if (v === null || v === undefined || v === "" || v === false) continue;
+      var n = Number(v);
+      if (isFinite(n)) return n;
+    }
+    return 0;
+  }
+
+  function num(value) {
+    var n = Number(value);
+    return isFinite(n) ? n : 0;
+  }
+
+  function normalizeFormat(value) {
+    var f = String(value || "").toLowerCase().replace(/^\./, "");
+    if (f === "jpg") return "jpeg";
+    if (f === "svg+xml") return "svg";
+    return f;
+  }
+
+  function extOf(fsPath) {
+    var name = String(fsPath || "").replace(/\\/g, "/").split("/").pop() || "";
+    var i = name.lastIndexOf(".");
+    if (i < 0) return "";
+    return normalizeFormat(name.slice(i + 1));
+  }
+
+  function normalizeAsset(raw) {
+    if (typeof raw === "string" && ASSET_ID.test(raw)) raw = { id: raw };
+    if (!raw || typeof raw !== "object") return null;
+    var meta = raw.meta && typeof raw.meta === "object" ? raw.meta : {};
+    var a = Object.assign({}, meta, raw);
+
+    var id = firstString(a.id, a.assetId, a.asset_id);
+    var path = firstString(a.path, a.filePath, a.file_path, a.absolutePath);
+    if (!id) id = path;
+    if (!id) return null;
+
+    var format = normalizeFormat(firstString(a.format, a.ext, a.extension));
+    var mimeType = String(firstString(a.mimeType, a.mime_type, a.contentType) || "").toLowerCase();
+    if (mimeType === "image/jpg") mimeType = "image/jpeg";
+    if (!format && mimeType.indexOf("image/") === 0) format = normalizeFormat(mimeType.slice(6));
+    if (!format && path) format = extOf(path);
+    if (!mimeType) mimeType = MIME_BY_FORMAT[format] || "";
+
+    var resourceUri = firstString(a.resourceUri, a.resource_uri, a.uri);
+    if (!resourceUri) resourceUri = RESOURCE_PREFIX + id;
+
+    var width = Math.round(firstNum(a.width, a.pixelWidth, a.pixel_width));
+    var height = Math.round(firstNum(a.height, a.pixelHeight, a.pixel_height));
+    var bytes = Math.round(firstNum(a.bytes, a.byteSize, a.byte_size, a.size, a.fileSize));
+    var frameCount = Math.round(firstNum(a.frameCount, a.frame_count_actual, a.frame_count, a.frames));
+    var chunkCount = Math.max(1, Math.round(firstNum(a.chunkCount, a.chunk_count) || 1));
+    var elapsedS = firstNum(a.elapsedS, a.elapsed_s, a.elapsed, a.durationS);
+
+    return {
+      id: String(id),
+      path: path,
+      format: format || "png",
+      mimeType: mimeType || "image/png",
+      width: width,
+      height: height,
+      bytes: bytes,
+      frameCount: frameCount,
+      model: firstString(a.model, a.modelId, a.model_id),
+      elapsedS: elapsedS,
+      fallbackNote: firstString(a.fallbackNote, a.fallback_note, a.note),
+      resourceUri: resourceUri,
+      chunkCount: chunkCount,
+      prompt: firstString(a.prompt),
+      createdAt: firstString(a.createdAt, a.created_at),
+      _status: "",
+      _progress: 0,
+      _error: "",
+      _url: "",
+      _previewUrl: "",
+      _bytes: null,
+      _mime: "",
+      _text: "",
+      _ui: null
+    };
+  }
+
+  function dedupeAssets(list) {
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      var key = a.id || a.path || String(i);
+      if (seen[key]) {
+        /* 合并后出现的补充元数据 */
+        var prev = seen[key];
+        for (var f in a) {
+          if (!Object.prototype.hasOwnProperty.call(a, f)) continue;
+          if (prev[f] === "" || prev[f] === 0 || prev[f] === null || prev[f] === undefined) {
+            if (a[f] !== "" && a[f] !== 0 && a[f] !== null && a[f] !== undefined) prev[f] = a[f];
+          }
+        }
+        continue;
+      }
+      seen[key] = a;
+      out.push(a);
+    }
+    return out;
+  }
+
+  function toolText(params) {
+    if (!params) return "";
+    if (Array.isArray(params.content)) {
+      for (var i = 0; i < params.content.length; i++) {
+        var block = params.content[i];
+        if (block && block.type === "text" && typeof block.text === "string" && block.text.trim()) {
+          return block.text.trim();
+        }
+      }
+    }
+    var sc = params.structuredContent;
+    if (sc && typeof sc === "object") {
+      if (sc.error && typeof sc.error === "object") {
+        return String(sc.error.message || sc.error.code || "");
+      }
+      if (typeof sc.message === "string") return sc.message;
+      if (typeof sc.error === "string") return sc.error;
+    }
+    return "";
+  }
+
+  function consumeToolResult(params) {
+    if (S.disposed) return;
+    discardResult();
+    params = params || {};
+    var candidates = resultCandidates(params);
+    var job = jobFromResult(params, candidates);
+    var wrapped = params.toolResult || params.result;
+    var isError = params.isError || (wrapped && wrapped.isError) || candidates.some(function (value) {
+      return value && ((value.ok === false && !!value.error) || (value.awaited === true && value.status === "failed"));
+    });
+    S.assets = extractAssets(candidates);
+    S.summary = resultSummary(candidates, S.assets, isError);
+    if (S.assets.length) {
+      S.title = job && job.usePromptTitle ? job.prompt : "";
+      S.run = { visibleImages: new Set() };
+      S.assets.forEach(function (asset) {
+        asset._run = S.run;
+        asset._needsMetadata = !asset.path && (S.summary.needsPaths || ASSET_ID.test(asset.id));
+      });
+      S.phase = "assets";
+      render();
+      startLoads(S.run);
+      return;
+    }
+    var text = S.summary.preview || toolText(params) || toolText(wrapped);
+    var awaited = candidates.some(function (value) { return value && value.awaited === true; });
+    isError = isError || (S.summary.count === 0 && S.summary.failed > 0);
+    if (job && (isError || !awaited || S.summary.count > 0)) {
+      startJob(job, isError ? "failed" : awaited ? "done" : "running",
+        isError ? (text || "生成失败，宿主未返回详细原因。") : "");
+      return;
+    }
+    S.phase = isError ? "error" : "empty";
+    S.error = text || (isError ? "生成失败，宿主未返回详细原因。" : "工具未返回可展示的图片资产。");
+    render();
+  }
+
+  /* ---------------- 任务进度 ---------------- */
+
+  function ratioFromSize(size) {
+    var match = String(size || "").match(/^\s*(\d+)\s*[x×]\s*(\d+)\s*$/i);
+    if (!match || Number(match[1]) <= 0 || Number(match[2]) <= 0) return "1 / 1";
+    return match[1] + " / " + match[2];
+  }
+
+  function normalizeJobSlot(raw, index, run) {
+    raw = raw && typeof raw === "object" ? raw : { status: "pending" };
+    if (raw.status === "done") {
+      var asset = normalizeAsset(raw.asset);
+      if (asset) {
+        asset._run = run;
+        asset._needsMetadata = false;
+        return { status: "done", asset: asset };
+      }
+      return { status: "failed", error: "任务未返回可用的图片信息" };
+    }
+    if (raw.status === "failed") {
+      var code = firstString(raw.code);
+      return { status: "failed", error: firstString(raw.error) || "生成失败", code: code,
+        retryable: raw.retryable !== false && code !== "POST_RESULT_UNKNOWN" && code !== "GENERATED_NOT_SAVED" };
+    }
+    if (raw.status === "interrupted") return { status: "interrupted", error: firstString(raw.error) || "任务已中断（插件已重启）" };
+    return { status: "pending" };
+  }
+
+  function slotSignature(slot) {
+    if (!slot) return "null";
+    if (slot.status !== "done") return JSON.stringify([slot.status, slot.error || "", slot.code || "", slot.retryable]);
+    var asset = slot.asset || {};
+    var fields = Object.keys(asset).filter(function (key) { return key.charAt(0) !== "_"; }).sort();
+    return JSON.stringify([slot.status, fields.map(function (key) { return [key, asset[key]]; })]);
+  }
+
+  function diffSlots(prev, next) {
+    var before = Array.isArray(prev) ? prev : [];
+    var after = Array.isArray(next) ? next : [];
+    var changed = [];
+    var count = Math.max(before.length, after.length);
+    for (var i = 0; i < count; i++) {
+      if (slotSignature(before[i]) !== slotSignature(after[i])) {
+        changed.push({ index: i, prev: before[i] || null, next: after[i] || null });
+      }
+    }
+    return changed;
+  }
+
+  function startJob(job, initialStatus, terminalError) {
+    S.run = { visibleImages: new Set() };
+    S.job = {
+      id: job.id,
+      kind: job.kind,
+      count: job.count,
+      prompt: job.prompt,
+      usePromptTitle: job.usePromptTitle === true,
+      size: job.size,
+      status: initialStatus,
+      terminalError: terminalError || "",
+      slots: Array.from({ length: job.count }, function () { return { status: "pending" }; }),
+      retries: new Map(),
+      slotNodes: [],
+      grid: null,
+      timer: null,
+      polling: false,
+      pollAgain: false,
+      pollErrors: 0,
+      pollError: "",
+      pollPaused: false,
+      error: ""
+    };
+    S.summary = { count: job.count, failed: 0, preview: "", needsPaths: false };
+    S.phase = "job";
+    render();
+    pollJob();
+  }
+
+  function refreshJobView(refreshPending) {
+    var job = S.job;
+    if (refreshPending) job.slots.forEach(function (slot, index) {
+      if (slot.status === "pending") updateJobSlotNode(index);
+    });
+    updateJobHeader();
+    updateJobNotice();
+    updateJobHint();
+    updateActions();
+    sendSizeChanged();
+  }
+
+  function scheduleJobPoll(job) {
+    if (S.job !== job || job.pollPaused || job.status !== "running") return;
+    clearTimeout(job.timer);
+    job.timer = setTimeout(pollJob, 1500);
+  }
+
+  async function pollJob() {
+    var job = S.job;
+    var run = S.run;
+    if (!job || !run || S.disposed) return;
+    if (job.polling) {
+      job.pollAgain = true;
+      return;
+    }
+    clearTimeout(job.timer);
+    job.timer = null;
+    job.polling = true;
+    // Capture the attempts and phases at dispatch, not when a snapshot comes back.
+    var observed = new Map();
+    job.retries.forEach(function (attempt, index) { observed.set(index, { attempt: attempt, state: attempt.state }); });
+    try {
+      var result = await rpc("resources/read", { uri: "ui://imagegen-studio/job/" + job.id }, 15000, run);
+      if (S.job !== job || S.run !== run || S.disposed || job.status === "interrupted") return;
+      var content = contentsOf(result)[0];
+      var data = content && tryParseJson(content.text);
+      if (!data || !Array.isArray(data.slots) || data.slots.length !== job.count ||
+        data.slots.some(function (slot) { return !slot || ["pending", "done", "failed", "interrupted"].indexOf(slot.status) < 0; })) {
+        throw new Error("任务进度格式异常");
+      }
+      job.pollErrors = 0;
+      job.pollError = "";
+      job.pollPaused = false;
+      applyJobSnapshot(data, observed);
+    } catch (err) {
+      if (S.job !== job || S.run !== run || S.disposed || job.status === "interrupted") return;
+      if (Number(err.code) === -32002 || err.code === "JOB_NOT_FOUND") {
+        interruptJob("任务已中断（插件已重启或任务不存在）：" + errMsg(err));
+        return;
+      }
+      job.pollError = errMsg(err);
+      job.pollPaused = ++job.pollErrors >= 5 || job.status !== "running";
+      refreshJobView(job.pollPaused);
+    } finally {
+      job.polling = false;
+      if (S.job === job && S.run === run && !S.disposed && job.status !== "interrupted") {
+        if (job.pollAgain) {
+          job.pollAgain = false;
+          pollJob();
+        } else {
+          scheduleJobPoll(job);
+        }
+      }
+    }
+  }
+
+  function applyJobSnapshot(data, observed) {
+    var job = S.job;
+    if (!job) return;
+    var next = [];
+    var redraw = new Set();
+    for (var i = 0; i < job.count; i++) {
+      var normalized = normalizeJobSlot(data.slots && data.slots[i], i, S.run);
+      var previousSlot = job.slots[i];
+      if (normalized.status === "done" && previousSlot && previousSlot.status === "done" &&
+        slotSignature(normalized) === slotSignature(previousSlot)) normalized.asset = previousSlot.asset;
+      var check = observed && observed.get(i);
+      var attempt = job.retries.get(i);
+      if (check && check.attempt === attempt && check.state === attempt.state &&
+        (check.state === "confirmed" || (check.state === "unknown" && normalized.status !== "failed"))) {
+        // A failed snapshot alone cannot tell whether an unacknowledged retry ran.
+        job.retries.delete(i);
+        redraw.add(i);
+      }
+      next.push(normalized);
+    }
+    var changes = diffSlots(job.slots, next);
+    var wasInterrupted = job.status === "interrupted";
+    job.slots = next;
+    job.status = data.status === "done" || data.status === "failed" || data.status === "interrupted"
+      ? data.status : (next.some(function (slot) { return slot.status === "pending"; }) ? "running" : "done");
+    if (job.status === "running" || job.status === "done") job.terminalError = "";
+    if (!wasInterrupted && job.status === "interrupted") next.forEach(function (slot, index) {
+      if (slot.status === "failed") redraw.add(index);
+    });
+    job.error = firstString(data.error);
+    changes.forEach(function (change) {
+      var previous = change.prev;
+      var current = change.next;
+      if (previous && previous.status === "done" && previous.asset && (!current || current.asset !== previous.asset)) {
+        releasePreview(previous.asset);
+        previous.asset._run = null;
+        S.assets = S.assets.filter(function (asset) { return asset !== previous.asset; });
+        S.selected = S.selected.filter(function (asset) { return asset !== previous.asset; });
+      }
+      if (current && current.status === "done" && current.asset && S.assets.indexOf(current.asset) < 0) {
+        S.assets.push(current.asset);
+      }
+      redraw.add(change.index);
+    });
+    redraw.forEach(updateJobSlotNode);
+    var failed = next.filter(function (slot) { return slot.status === "failed"; }).length;
+    S.summary = { count: job.count, failed: failed, preview: job.error, needsPaths: false };
+    refreshJobView(true);
+    if (changes.length) startLoads(S.run);
+  }
+
+  function interruptJob(reason) {
+    if (!S.job) return;
+    clearTimeout(S.job.timer);
+    S.job.pollError = "";
+    var slots = S.job.slots.map(function (slot) {
+      return slot.status === "pending" ? { status: "interrupted", error: reason } : slot;
+    });
+    applyJobSnapshot({ status: "interrupted", error: reason, slots: slots });
+  }
+
+  function restartJobPolling() {
+    var job = S.job;
+    if (!job || job.status === "interrupted") return;
+    job.pollErrors = 0;
+    job.pollError = "";
+    updateJobNotice();
+    pollJob();
+  }
+
+  function canRetryJobSlot(job, index) {
+    var slot = job.slots[index];
+    return job.status !== "interrupted" && slot && slot.status === "failed" && slot.retryable !== false && !job.retries.has(index);
+  }
+
+  async function retryJobSlot(job, index) {
+    if (S.job !== job || !canRetryJobSlot(job, index)) return;
+    var run = S.run;
+    var attempt = { state: "sending" };
+    job.retries.set(index, attempt);
+    updateJobSlotNode(index);
+    sendSizeChanged();
+    try {
+      var res = await rpc("tools/call", { name: "retry_job_slot", arguments: { job_id: job.id, index: index } }, 30000, run);
+      if (S.job !== job || S.run !== run || job.status === "interrupted") return;
+      var wrapped = res && (res.toolResult || res.result);
+      if ((res && res.isError) || (wrapped && wrapped.isError)) {
+        throw new Error(toolText(res) || toolText(wrapped) || "重试失败");
+      }
+      attempt.state = "confirmed";
+    } catch (err) {
+      if (S.job !== job || S.run !== run || job.status === "interrupted") return;
+      if (!err.hostTimeout) {
+        job.retries.delete(index);
+        updateJobSlotNode(index);
+        sendSizeChanged();
+        toast("重试失败：" + errMsg(err));
+        return;
+      }
+      attempt.state = "unknown";
+    }
+    updateJobSlotNode(index);
+    restartJobPolling();
+  }
+
+  /* ---------------- 资源读取 ---------------- */
+
+  var PREVIEW_READ_BUDGET_MS = 60000;
+
+  function readUri(uri, asset, deadline) {
+    var remaining = Math.ceil(deadline - performance.now());
+    if (remaining <= 0) return Promise.reject(new Error("预览资源读取超时"));
+    return rpc("resources/read", { uri: uri }, remaining, asset._run);
+  }
+
+  function explicitlyNotChunked(err) {
+    // Older servers map NOT_CHUNKED to -32602 without forwarding the domain code.
+    if (err.hostTimeout || Number(err.code) === -32002) return false;
+    return err.code === "NOT_CHUNKED" || (err.data && err.data.code === "NOT_CHUNKED") ||
+      (Number(err.code) === -32602 && /^Asset \S+ is small enough to read without chunks\.$/.test(errMsg(err)));
+  }
+
+  function hydrateMetadata(asset) {
+    if (!assetIsCurrent(asset) || !asset._needsMetadata) return Promise.resolve();
+    if (asset._metadataRequest) return asset._metadataRequest;
+    var uri = asset.resourceUri.replace(/\/+$/, "") + "/metadata";
+    asset._metadataRequest = rpc("resources/read", { uri: uri }, 15000, asset._run).then(function (result) {
+      if (!assetIsCurrent(asset)) return;
+      var content = contentsOf(result)[0];
+      var data = content && tryParseJson(content.text);
+      if (!data || (data.id && data.id !== asset.id) || typeof data.path !== "string" || !data.path) return;
+      asset.path = data.path;
+      if (typeof data.fallbackNote === "string") asset.fallbackNote = data.fallbackNote;
+      asset._needsMetadata = false;
+      renderInfo(asset);
+      sendSizeChanged();
+    }).catch(function () {
+      // The preview remains usable. A path-dependent action can retry.
+    }).finally(function () { asset._metadataRequest = null; });
+    return asset._metadataRequest;
+  }
+
+  function contentsOf(result) {
+    var contents = result && Array.isArray(result.contents) ? result.contents : [];
+    if (!contents.length) throw new Error("资源读取结果为空");
+    return contents;
+  }
+
+  function blobToDataUrl(blob) {
+    if (typeof FileReader === "undefined") return Promise.reject(new Error("FileReader unavailable"));
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || "")); };
+      reader.onerror = function () { reject(reader.error || new Error("无法读取图片预览")); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function previewSource(asset) {
+    return asset && (asset._previewUrl || asset._url) || "";
+  }
+
+  function b64ToBytes(b64) {
+    var s = String(b64).replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    var pad = s.length % 4;
+    if (pad) s += "====".slice(0, 4 - pad);
+    var bin = atob(s);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function partBytes(content) {
+    if (!content || typeof content !== "object") throw new Error("资源内容格式异常");
+    var mime = String(content.mimeType || content.mime_type || "");
+    if (typeof content.blob === "string" && content.blob) {
+      return { bytes: b64ToBytes(content.blob), mimeType: mime };
+    }
+    if (typeof content.b64 === "string" && content.b64) {
+      return { bytes: b64ToBytes(content.b64), mimeType: mime };
+    }
+    if (typeof content.text === "string") {
+      return { bytes: new TextEncoder().encode(content.text), mimeType: mime };
+    }
+    if (typeof content.data === "string" && content.data) {
+      return { bytes: b64ToBytes(content.data), mimeType: mime };
+    }
+    throw new Error("无法解析资源内容（缺少 blob/text）");
+  }
+
+  /* A large asset is answered with a JSON chunk manifest instead of image bytes. */
+  function chunkManifestOf(contents) {
+    for (var i = 0; i < contents.length; i++) {
+      var content = contents[i];
+      if (!content || typeof content.text !== "string") continue;
+      var data = tryParseJson(content.text);
+      if (data && data.chunked === true && Number(data.chunkCount) > 1) {
+        return { chunkCount: Math.floor(Number(data.chunkCount)) };
+      }
+    }
+    return null;
+  }
+
+  function concatBytes(parts) {
+    var total = 0;
+    for (var i = 0; i < parts.length; i++) total += parts[i].length;
+    var out = new Uint8Array(total);
+    var offset = 0;
+    for (var j = 0; j < parts.length; j++) {
+      out.set(parts[j], offset);
+      offset += parts[j].length;
+    }
+    return out;
+  }
+
+  function sniffMime(bytes) {
+    if (!bytes || bytes.length < 4) return "";
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+    if (bytes.length >= 12) {
+      var riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+      var webp = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+      if (riff === "RIFF" && webp === "WEBP") return "image/webp";
+    }
+    var head4 = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+    if (head4 === "GIF8") return "image/gif";
+    var probeLen = Math.min(bytes.length, 1024);
+    var probe = "";
+    try {
+      probe = new TextDecoder("utf-8", { fatal: false }).decode(bytes.subarray(0, probeLen));
+    } catch (err) {
+      probe = "";
+    }
+    probe = probe.replace(/^\uFEFF/, "").trim().toLowerCase();
+    if (probe.indexOf("<svg") === 0 || (probe.indexOf("<?xml") === 0 && probe.indexOf("<svg") > -1)) {
+      return "image/svg+xml";
+    }
+    return "";
+  }
+
+  function resolveMime(asset, bytes, contentMime) {
+    var sniffed = sniffMime(bytes);
+    var candidates = [sniffed, asset.mimeType, contentMime, MIME_BY_FORMAT[asset.format]];
+    for (var i = 0; i < candidates.length; i++) {
+      var m = String(candidates[i] || "").toLowerCase();
+      if (m === "image/jpg") m = "image/jpeg";
+      if (SAFE_MIME[m]) return m;
+    }
+    throw new Error("不支持的图片类型：" + (sniffed || asset.mimeType || "unknown"));
+  }
+
+  async function loadAsset(asset) {
+    if (!assetIsCurrent(asset) || asset._status === "loading" || asset._status === "decoding" || asset._status === "ready") return;
+    asset._status = "loading";
+    asset._progress = 0;
+    asset._error = "";
+    mountLoading(asset);
+
+    try {
+      var deadline = performance.now() + PREVIEW_READ_BUDGET_MS;
+      var base = String(asset.resourceUri || "").replace(/\/+$/, "");
+      if (!base) throw new Error("缺少资源地址（resourceUri）");
+
+      var parts = [];
+      var mimeFromContent = "";
+      var chunkTotal = asset.chunkCount;
+      var fromManifest = false;
+
+      function appendContents(contents) {
+        contents.forEach(function (content) {
+          var part = partBytes(content);
+          if (!part.bytes.length) throw new Error("资源内容为空");
+          parts.push(part.bytes);
+          mimeFromContent = mimeFromContent || part.mimeType;
+        });
+      }
+
+      if (chunkTotal === 1) {
+        var result = await readUri(base, asset, deadline);
+        if (!assetIsCurrent(asset)) return;
+        var contents = contentsOf(result);
+        var manifest = chunkManifestOf(contents);
+        if (manifest) {
+          fromManifest = true;
+          chunkTotal = manifest.chunkCount;
+        } else {
+          appendContents(contents);
+        }
+      }
+
+      for (var i = 0; chunkTotal > 1 && i < chunkTotal; i++) {
+        asset._progress = i / chunkTotal;
+        mountLoading(asset);
+        try {
+          var chunkResult = await readUri(base + "/chunk/" + i, asset, deadline);
+          if (!assetIsCurrent(asset)) return;
+          appendContents(contentsOf(chunkResult));
+        } catch (chunkErr) {
+          if (!assetIsCurrent(asset)) return;
+          // Only stale chunk metadata can take the legacy whole-image path.
+          if (i !== 0 || fromManifest || !explicitlyNotChunked(chunkErr)) throw chunkErr;
+          var whole = await readUri(base, asset, deadline);
+          if (!assetIsCurrent(asset)) return;
+          var wholeContents = contentsOf(whole);
+          if (chunkManifestOf(wholeContents)) throw chunkErr;
+          appendContents(wholeContents);
+          break;
+        }
+      }
+
+      if (performance.now() >= deadline) throw new Error("预览资源读取超时");
+      var bytes = concatBytes(parts);
+      if (!bytes.length) throw new Error("资源内容为空");
+      var mime = resolveMime(asset, bytes, mimeFromContent);
+      var blob = new Blob([bytes], { type: mime });
+
+      asset._bytes = bytes;
+      asset._mime = mime;
+      asset._url = URL.createObjectURL(blob);
+      // Keep the visible <img> source self-contained. The host may snapshot an
+      // inline card and restore it after this webview's blob URLs are revoked.
+      asset._previewUrl = await blobToDataUrl(blob).catch(function () { return asset._url; });
+      asset._text = mime === "image/svg+xml" ? new TextDecoder("utf-8").decode(bytes) : "";
+      asset._status = "decoding";
+      mountPreview(asset);
+    } catch (err) {
+      if (assetIsCurrent(asset)) previewFailed(asset, err);
+    }
+  }
+
+  function inViewport(node) {
+    var box = node.getBoundingClientRect();
+    return box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth;
+  }
+
+  function startLoads(run) {
+    var visible = [], later = [];
+    S.assets.forEach(function (asset) {
+      (inViewport(asset._ui.media) ? visible : later).push(asset);
+    });
+    var queue = visible.concat(later);
+    if (queue.length) queue[0]._ui.first = true;
+    var active = 0;
+    function start(asset) {
+      active++;
+      function settled() {
+        active--;
+        pump();
+        hydrateMetadata(asset);
+      }
+      loadAsset(asset).then(settled, settled);
+    }
+    function pump() {
+      // Dispatch the first visible preview first, without waiting for bytes or decode.
+      while (S.run === run && active < 2 && queue.length) {
+        start(queue.shift());
+      }
+    }
+    pump();
+  }
+
+  // Local User Timing: a decoded, intersecting preview at the next paint
+  // opportunity, not a compositor timestamp. No data is sent to the host.
+  var resultMark = "imagegen-studio:tool-result";
+  var visibleMark = "imagegen-studio:first-visible";
+  var visibleMeasure = "imagegen-studio:tool-result-to-first-visible";
+
+  function markResultReceived() {
+    if (!window.performance || !performance.mark) return;
+    performance.clearMarks(resultMark);
+    performance.clearMarks(visibleMark);
+    performance.clearMeasures(visibleMeasure);
+    performance.mark(resultMark);
+  }
+
+  function measurePreview(asset, img) {
+    var run = asset._run;
+    if (run.measured || !window.performance || !performance.measure) return;
+    if (!run.sample) run.sample = function () {
+      if (run.measured || run.paintFrame || !run.visibleImages.size) return;
+      run.paintFrame = requestAnimationFrame(function () {
+        run.paintFrame = 0;
+        if (S.run !== run || run.measured || document.hidden) return;
+        if (!Array.from(run.visibleImages).some(function (node) { return node.isConnected && inViewport(node); })) return;
+        run.measured = true;
+        performance.mark(visibleMark);
+        performance.measure(visibleMeasure, resultMark, visibleMark);
+        if (run.visibility) run.visibility.disconnect();
+        run.visibleImages.clear();
+      });
+    };
+    if (typeof IntersectionObserver === "undefined") {
+      if (inViewport(img)) run.visibleImages.add(img);
+      run.sample();
+      return;
+    }
+    if (!run.visibility) {
+      run.visibility = new IntersectionObserver(function (entries) {
+        if (S.run !== run || run.measured) return;
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting && entry.intersectionRatio > 0 && entry.target.isConnected) run.visibleImages.add(entry.target);
+          else run.visibleImages.delete(entry.target);
+        });
+        run.sample();
+      });
+    }
+    run.visibility.observe(img);
+  }
+
+  /* ---------------- 渲染 ---------------- */
+
+  function kindOf(asset) {
+    var f = String(asset.format || "").toLowerCase();
+    if (f === "gif" || asset._mime === "image/gif" || asset.mimeType === "image/gif") return "gif";
+    if (f === "svg" || asset._mime === "image/svg+xml" || asset.mimeType === "image/svg+xml") return "svg";
+    return "static";
+  }
+
+  function fmtBytes(value) {
+    var n = Number(value);
+    if (!isFinite(n) || n <= 0) return "";
+    var units = ["B", "KB", "MB", "GB"];
+    var i = 0;
+    while (n >= 1024 && i < units.length - 1) {
+      n = n / 1024;
+      i++;
+    }
+    var digits = i === 0 ? 0 : (n >= 10 ? 1 : 2);
+    return n.toFixed(digits) + " " + units[i];
+  }
+
+  function fmtSeconds(value) {
+    var n = Number(value);
+    if (!isFinite(n) || n <= 0) return "";
+    if (n < 10) return n.toFixed(1) + "s";
+    return Math.round(n) + "s";
+  }
+
+  function toast(message) {
+    if (S.disposed) return;
+    var node = el("div", { className: "toast", text: String(message || "") });
+    toasts.appendChild(node);
+    requestAnimationFrame(function () { node.classList.add("in"); });
+    setTimeout(function () {
+      node.classList.remove("in");
+      setTimeout(function () {
+        if (node.parentNode) node.parentNode.removeChild(node);
+      }, 220);
+    }, 2400);
+  }
+
+  function updateCardTitle() {
+    var title = (S.job && S.job.usePromptTitle && S.job.prompt) || S.title || "生图结果";
+    hdTitle.textContent = title;
+    hdTitle.title = title;
+  }
+
+  function render() {
+    clear(stage);
+    updateCardTitle();
+    hdCount.textContent = "";
+    hdDot.className = "dot";
+
+    if (S.phase === "waiting") {
+      stage.appendChild(stateBox("正在等待生成结果…", "生成完成后会在此处内联展示，图片二进制不会进入模型上下文。", false, true));
+    } else if (S.phase === "generating") {
+      hdCount.textContent = "生成中";
+      hdDot.classList.add("generating");
+      var box = stateBox("正在生成图片…", "完成后会自动加载预览，无需手动刷新。", false, true);
+      if (S.prompt) box.appendChild(el("div", { className: "prompt", text: S.prompt }));
+      stage.appendChild(box);
+    } else if (S.phase === "job") {
+      renderJob();
+    } else if (S.phase === "assets") {
+      hdDot.classList.add(S.summary.failed === 0 ? "ready" : "partial");
+      showResultCount();
+      renderAssets();
+    } else {
+      var isErr = S.phase === "error";
+      if (isErr) hdDot.classList.add("error");
+      if (S.summary) showResultCount();
+      stage.appendChild(stateBox(isErr ? "未能展示结果" : "没有可展示的图片", S.error || "工具未返回图片资产。", isErr, false));
+    }
+    updateActions();
+    sendSizeChanged();
+  }
+
+  function showResultCount() {
+    if (S.phase === "job" && S.job) {
+      updateJobHeader();
+      return;
+    }
+    hdCount.textContent = "成功 " + S.summary.count + " · "
+      + (S.summary.failed === null ? "失败数未知" : "失败 " + S.summary.failed);
+  }
+
+  function stateBox(title, sub, isErr, spinning) {
+    var row = el("div", { className: "row" }, [
+      spinning ? el("span", { className: "spinner" }) : null,
+      el("span", { text: title })
+    ]);
+    return el("div", { className: "state" + (isErr ? " err" : "") }, [
+      row,
+      el("div", { className: "sub", text: sub || "" })
+    ]);
+  }
+
+  function renderAssets() {
+    var notes = [];
+    if (S.summary.preview) notes.push("失败详情：" + S.summary.preview);
+    if (S.summary.count > S.assets.length) notes.push("本卡片可预览 " + S.assets.length + " 项，其他结果可在侧栏画廊查看。");
+    if (notes.length) stage.appendChild(el("div", { className: "result-note", text: notes.join(" · ") }));
+    var grid = el("div", { className: "assets" });
+    for (var i = 0; i < S.assets.length; i++) {
+      grid.appendChild(buildCard(S.assets[i]));
+    }
+    stage.appendChild(grid);
+    stage.appendChild(el("div", { className: "hint", text: "经宿主 resources/read 通道加载 · 点击图片放大 · 右键或 Shift+F10 打开操作菜单" }));
+  }
+
+  function updateJobHeader() {
+    var job = S.job;
+    if (!job) return;
+    var done = job.slots.filter(function (slot) { return slot.status === "done"; }).length;
+    var failed = job.slots.filter(function (slot) { return slot.status === "failed"; }).length;
+    var finished = job.slots.filter(function (slot) { return slot.status !== "pending"; }).length;
+    hdDot.className = "dot";
+    if (job.pollPaused) {
+      hdCount.textContent = "进度已暂停 · 成功 " + done + " · 失败 " + failed;
+      hdDot.classList.add("partial");
+    } else if (job.status === "running") {
+      hdCount.textContent = "生成中 " + finished + "/" + job.count;
+      hdDot.classList.add("generating");
+    } else if (job.status === "interrupted") {
+      hdCount.textContent = "任务已中断 · 成功 " + done + " · 失败 " + failed;
+      hdDot.classList.add("error");
+    } else if (!finished && job.status !== "running") {
+      hdCount.textContent = job.status === "failed" ? "任务失败" : "任务已结束 · 正在读取结果";
+      hdDot.classList.add(job.status === "failed" ? "error" : "ready");
+    } else {
+      hdCount.textContent = "成功 " + done + " · 失败 " + failed;
+      hdDot.classList.add(failed ? "partial" : "ready");
+      if (job.status === "failed") hdDot.classList.add("error");
+    }
+  }
+
+  function updateJobNotice() {
+    var job = S.job;
+    if (!job) return;
+    var old = document.getElementById("jobNotice");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var messages = [];
+    if (job.terminalError) messages.push(job.terminalError);
+    if (job.pollError) messages.push((job.pollPaused ? "自动进度更新已暂停：" : "获取进度失败：") + job.pollError);
+    if (job.status === "interrupted") messages.push(job.error || job.slots.find(function (slot) {
+      return slot.status === "interrupted";
+    })?.error || "任务已中断（插件已重启）");
+    else if (job.status === "failed" && job.error && job.error !== job.terminalError) messages.push(job.error);
+    if (!messages.length) return;
+    var notice = el("div", { className: "job-notice error", id: "jobNotice" }, [
+      el("span", { text: messages.join(" · ") })
+    ]);
+    if (job.pollPaused && job.pollError && job.status !== "interrupted") notice.appendChild(btn("重试获取", restartJobPolling));
+    stage.insertBefore(notice, stage.firstChild);
+  }
+
+  function updateJobHint() {
+    var job = S.job;
+    if (!job || !job.hint) return;
+    var hints = [];
+    if (job.status === "running" && !job.pollPaused) hints.push("每 1.5 秒更新一次");
+    if (S.assets.length) hints.push("点击图片放大 · 右键或 Shift+F10 打开操作菜单");
+    job.hint.textContent = hints.join(" · ");
+    job.hint.hidden = !hints.length;
+  }
+
+  function renderJob() {
+    var job = S.job;
+    if (!job) return;
+    updateJobHeader();
+    var grid = el("div", { className: "assets" });
+    job.grid = grid;
+    job.slotNodes = [];
+    for (var i = 0; i < job.slots.length; i++) {
+      var node = buildJobSlot(job.slots[i], i);
+      job.slotNodes.push(node);
+      grid.appendChild(node);
+    }
+    stage.appendChild(grid);
+    job.hint = el("div", { className: "hint" });
+    stage.appendChild(job.hint);
+    updateJobHint();
+    updateJobNotice();
+  }
+
+  function updateJobSlotNode(index) {
+    var job = S.job;
+    if (!job || !job.slots[index]) return;
+    var previous = job.slotNodes[index];
+    var node = buildJobSlot(job.slots[index], index);
+    job.slotNodes[index] = node;
+    if (previous && previous.parentNode) previous.parentNode.replaceChild(node, previous);
+    else if (job.grid) job.grid.appendChild(node);
+  }
+
+  function buildJobSlot(slot, index) {
+    if (slot.status === "done" && slot.asset) return buildCard(slot.asset);
+    var media = el("div", { className: "media", style: { "--ig-preview-ratio": ratioFromSize(S.job.size) } });
+    var job = S.job;
+    var attempt = job.status !== "interrupted" && job.retries.get(index);
+    var pending = slot.status === "pending";
+    var generating = pending && job.status === "running" && !job.pollPaused;
+    var interrupted = slot.status === "interrupted";
+    var body = [];
+    var label = generating ? "生成中" : pending ? "状态待确认" : interrupted ? "任务已中断" : "生成失败";
+    var detail = generating ? "等待上游返回" : pending ? "等待任务快照" : interrupted ? "未完成的空位无法继续" : "此结果不能直接重试";
+    if (attempt) {
+      label = attempt.state === "sending" ? "正在等待重试回执…" : attempt.state === "confirmed" ? "重试已受理" : "重试回执未知";
+      detail = attempt.state === "unknown" ? "仅查询状态，不重复提交" : "等待宿主确认当前状态";
+      if (attempt.state === "unknown") body.push(btn("查询状态", function () { if (S.job === job) restartJobPolling(); }));
+    } else if (canRetryJobSlot(job, index)) {
+      detail = "可重试这一张";
+      body.push(btn("重试", function () { retryJobSlot(job, index); }, "primary"));
+    }
+    if (!pending && slot.error) body.unshift(el("span", { className: "reason", text: slot.error }));
+    body.unshift(el("span", { text: label }));
+    if (generating && !attempt) body.unshift(el("span", { className: "spinner" }));
+    media.appendChild(el("div", { className: "slot-state" }, body));
+    return el("article", { className: "asset", dataset: { slot: String(index), state: slot.status } }, [
+      el("div", { className: "media-wrap" }, [media]),
+      el("div", { className: "info" }, [
+        el("div", { className: "model", text: "第 " + (index + 1) + " 张" }),
+        el("div", { className: "meta", text: detail })
+      ])
+    ]);
+  }
+
+  function buildCard(asset) {
+    var media = el("div", { className: "media" });
+    if (asset.width > 0 && asset.height > 0) media.style.setProperty("--ig-preview-ratio", asset.width + " / " + asset.height);
+    var badges = el("div", { className: "badges" });
+    var pause = el("button", { type: "button", className: "pause", hidden: true, text: "暂停" });
+    var select = el("input", { type: "checkbox", className: "asset-select", "aria-label": "选择图片 " + asset.id });
+
+    badges.appendChild(el("span", { className: "chip", text: String(asset.format || "IMG").toUpperCase() }));
+    if (asset.frameCount > 1) badges.appendChild(el("span", { className: "chip soft", text: asset.frameCount + " 帧" }));
+
+    var info = el("div", { className: "info" });
+    var src = el("pre", { className: "src", hidden: true });
+
+    var card = el("article", { className: "asset" }, [
+      el("div", { className: "media-wrap" }, [media, select, badges, pause]),
+      info,
+      src
+    ]);
+
+    asset._ui = { card: card, media: media, badges: badges, pause: pause, info: info, src: src, select: select };
+    select.checked = S.selected.indexOf(asset) >= 0;
+    select.addEventListener("click", function (event) { event.stopPropagation(); });
+    select.addEventListener("change", function () { toggleAssetSelection(asset); });
+    media.addEventListener("contextmenu", function (event) {
+      event.preventDefault();
+      openContextMenu(asset, event.clientX, event.clientY, false);
+    });
+    media.addEventListener("keydown", function (event) {
+      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+        event.preventDefault();
+        var rect = media.getBoundingClientRect();
+        openContextMenu(asset, rect.left + 24, rect.top + 24, true);
+      }
+    });
+
+    renderInfo(asset);
+    mountLoading(asset);
+    return card;
+  }
+
+  function btn(label, handler, extraClass) {
+    var b = el("button", { type: "button", className: "btn" + (extraClass ? " " + extraClass : ""), text: label });
+    b.addEventListener("click", handler);
+    return b;
+  }
+
+  function renderInfo(asset) {
+    var ui = asset._ui;
+    if (!ui) return;
+    clear(ui.info);
+
+    ui.info.appendChild(el("div", {
+      className: "model",
+      title: asset.model || "未知模型",
+      text: asset.model || "未知模型"
+    }));
+
+    var parts = [];
+    if (asset.width && asset.height) parts.push(asset.width + "×" + asset.height);
+    if (asset.format) parts.push(String(asset.format).toUpperCase());
+    var sizeText = fmtBytes(asset.bytes);
+    if (sizeText) parts.push(sizeText);
+    if (asset.frameCount > 1) parts.push(asset.frameCount + " 帧");
+    var elapsedText = fmtSeconds(asset.elapsedS);
+    if (elapsedText) parts.push(elapsedText);
+    if (parts.length) ui.info.appendChild(el("div", { className: "meta", text: parts.join(" · ") }));
+
+    if (asset.path) ui.info.appendChild(el("div", { className: "path", title: asset.path, text: asset.path }));
+    if (asset.fallbackNote) ui.info.appendChild(el("div", { className: "note", text: asset.fallbackNote }));
+  }
+
+  function enableZoom(media, enabled) {
+    media.classList.toggle("zoomable", enabled);
+    if (enabled) {
+      media.setAttribute("role", "button");
+      media.setAttribute("tabindex", "0");
+      media.setAttribute("aria-label", "放大查看图片");
+    } else {
+      media.removeAttribute("role");
+      media.removeAttribute("tabindex");
+      media.removeAttribute("aria-label");
+      media.onkeydown = null;
+    }
+  }
+
+  function mountLoading(asset) {
+    var ui = asset._ui;
+    var labelText = asset._status === "decoding" ? "正在解码图片…" : asset._progress > 0
+      ? "正在加载分块 " + Math.round(asset._progress * 100) + "%"
+      : "正在读取图片…";
+    if (ui.media.dataset.state === "loading" && ui.loadLabel) {
+      ui.loadLabel.textContent = labelText;
+      ui.loadBar.style.width = Math.round(asset._progress * 100) + "%";
+      return;
+    }
+    clear(ui.media);
+    ui.media.dataset.state = "loading";
+    enableZoom(ui.media, false);
+    var barFill = el("i");
+    var label = el("span", { text: labelText });
+    var pad = el("div", { className: "loading-pad" }, [
+      el("span", { className: "spinner" }),
+      el("span", { className: "bar" }, [barFill]),
+      label
+    ]);
+    ui.media.appendChild(pad);
+    ui.loadLabel = label;
+    ui.loadBar = barFill;
+    ui.pause.hidden = true;
+  }
+
+  function mountError(asset) {
+    var ui = asset._ui;
+    clear(ui.media);
+    ui.media.dataset.state = "error";
+    enableZoom(ui.media, false);
+    ui.pause.hidden = true;
+    ui.pause.onclick = null;
+    var retry = btn("重试", function () { loadAsset(asset); });
+    ui.media.appendChild(el("div", { className: "media-error" }, [
+      el("span", { title: asset._error, text: "加载失败：" + (asset._error || "未知错误") }),
+      retry
+    ]));
+  }
+
+  function previewFailed(asset, err) {
+    if (!assetIsCurrent(asset)) return;
+    if (lbState.asset === asset) closeLightbox();
+    releasePreview(asset);
+    asset._status = "error";
+    asset._error = errMsg(err);
+    mountError(asset);
+    updateActions();
+  }
+
+  function previewImage(asset) {
+    var img = el("img", { alt: "生成图片 " + asset.id, decoding: "async", fetchpriority: asset._ui.first ? "high" : "auto" });
+    img.addEventListener("click", function () { openLightbox(asset); });
+    img.addEventListener("dragstart", function (event) { event.preventDefault(); });
+    img.onerror = function () {
+      if (assetIsCurrent(asset) && asset._ui.img === img) previewFailed(asset, "图片无法解码");
+    };
+    return img;
+  }
+
+  function mountPreview(asset) {
+    var ui = asset._ui;
+    mountLoading(asset);
+    var img = ui.img = previewImage(asset);
+    img.classList.add("pending");
+    ui.media.appendChild(img);
+    var loaded = false;
+    var waitForDecode = typeof img.decode === "function";
+
+    function reveal() {
+      if (!assetIsCurrent(asset) || ui.img !== img || asset._status !== "decoding") return;
+      if (!img.naturalWidth || !img.naturalHeight) {
+        previewFailed(asset, "图片没有有效尺寸");
+        return;
+      }
+      if (!(asset.width > 0 && asset.height > 0)) {
+        asset.width = img.naturalWidth;
+        asset.height = img.naturalHeight;
+        ui.media.style.setProperty("--ig-preview-ratio", asset.width + " / " + asset.height);
+        renderInfo(asset);
+        sendSizeChanged();
+      }
+      img.onload = null;
+      ui.loadLabel.parentNode.remove();
+      ui.loadLabel = ui.loadBar = null;
+      img.classList.remove("pending");
+      asset._status = "ready";
+      asset._progress = 1;
+      if (!ui.src.hidden && asset._text) ui.src.textContent = asset._text;
+      mountReady(asset, img);
+      measurePreview(asset, img);
+      updateActions();
+    }
+
+    img.onload = function () {
+      loaded = true;
+      if (!waitForDecode) reveal();
+    };
+    img.src = previewSource(asset);
+    if (waitForDecode) img.decode().then(reveal, function () {
+      // An image that still loads (e.g. on some animated formats) can be shown.
+      // A broken source fires onerror; either callback checks result ownership.
+      waitForDecode = false;
+      if (loaded) reveal();
+    });
+  }
+
+  function mountReady(asset, img) {
+    var ui = asset._ui;
+    ui.media.dataset.state = "ready";
+    enableZoom(ui.media, true);
+    ui.pause.hidden = true;
+    ui.pause.onclick = null;
+    ui.media.onkeydown = function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openLightbox(asset);
+      }
+    };
+
+    if (kindOf(asset) === "gif") {
+      var playing = true;
+      ui.pause.hidden = false;
+      ui.pause.textContent = "暂停";
+
+      ui.pause.onclick = function (event) {
+        event.stopPropagation();
+        if (playing) {
+          var w = img.naturalWidth || asset.width || 1;
+          var h = img.naturalHeight || asset.height || 1;
+          if (!img.naturalWidth) {
+            toast("动图尚未加载完成");
+            return;
+          }
+          try {
+            var canvas = el("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.addEventListener("click", function () { openLightbox(asset); });
+            img.replaceWith(canvas);
+            playing = false;
+            ui.pause.textContent = "继续";
+            ui.pause.setAttribute("aria-label", "继续播放动图");
+          } catch (err) {
+            toast("无法暂停此动图");
+          }
+        } else {
+          var fresh = previewImage(asset);
+          var canvasNode = ui.media.querySelector("canvas");
+          if (canvasNode) canvasNode.replaceWith(fresh);
+          if (asset._run.visibility) asset._run.visibility.unobserve(img);
+          asset._run.visibleImages.delete(img);
+          img.onload = img.onerror = null;
+          img.removeAttribute("src");
+          img = ui.img = fresh;
+          fresh.onload = function () { if (assetIsCurrent(asset) && ui.img === fresh) measurePreview(asset, fresh); };
+          fresh.src = previewSource(asset);
+          playing = true;
+          ui.pause.textContent = "暂停";
+          ui.pause.setAttribute("aria-label", "暂停动图");
+        }
+      };
+    }
+  }
+
+  function toggleSource(asset) {
+    var ui = asset._ui;
+    if (!assetIsCurrent(asset) || !ui) return;
+    if (ui.src.hidden) {
+      ui.src.textContent = asset._text || "（SVG 源码不可用）";
+      ui.src.hidden = false;
+    } else {
+      ui.src.hidden = true;
+    }
+    sendSizeChanged();
+  }
+
+  /* ---------------- 选择与右键菜单 ---------------- */
+
+  function updateActions() {
+    S.selected = S.selected.filter(function (asset) { return assetIsCurrent(asset); });
+    var all = S.assets.length > 0 && S.selected.length === S.assets.length;
+    btnSelectAll.textContent = all ? "取消全选" : "全选";
+    btnSelectAll.disabled = S.assets.length === 0;
+    btnDownload.textContent = "另存为(" + S.selected.length + ")";
+    btnDownload.disabled = S.selected.length === 0 || S.selected.some(function (asset) {
+      return asset._status !== "ready" || !asset._bytes;
+    });
+    S.assets.forEach(function (asset) {
+      if (asset._ui && asset._ui.select) asset._ui.select.checked = S.selected.indexOf(asset) >= 0;
+    });
+  }
+
+  function toggleAssetSelection(asset) {
+    if (!assetIsCurrent(asset)) return;
+    var index = S.selected.indexOf(asset);
+    if (index >= 0) S.selected.splice(index, 1);
+    else S.selected.push(asset);
+    updateActions();
+  }
+
+  function selectAllAssets() {
+    if (S.assets.length && S.selected.length === S.assets.length) S.selected = [];
+    else S.selected = S.assets.slice();
+    updateActions();
+  }
+
+  function openContextMenu(asset, x, y, keyboard) {
+    if (!assetIsCurrent(asset) || asset._status !== "ready") return;
+    closeContextMenu(false);
+    contextAsset = asset;
+    contextFocus = asset._ui && asset._ui.media;
+    var svg = kindOf(asset) === "svg";
+    menuSource.hidden = !svg;
+    menuSep.hidden = !svg;
+    menuSource.textContent = asset._ui && asset._ui.src && !asset._ui.src.hidden ? "收起源码" : "查看源码";
+    contextMenu.hidden = false;
+    var rect = contextMenu.getBoundingClientRect();
+    var left = Math.max(8, Math.min(Number(x) || 0, window.innerWidth - rect.width - 8));
+    var top = Math.max(8, Math.min(Number(y) || 0, window.innerHeight - rect.height - 8));
+    contextMenu.style.left = left + "px";
+    contextMenu.style.top = top + "px";
+    menuCopy.focus();
+  }
+
+  function closeContextMenu(restoreFocus) {
+    if (contextMenu.hidden) {
+      contextAsset = null;
+      contextFocus = null;
+      return;
+    }
+    var hadFocus = contextMenu.contains(document.activeElement);
+    contextMenu.hidden = true;
+    contextAsset = null;
+    if (restoreFocus && hadFocus && contextFocus && contextFocus.isConnected) contextFocus.focus();
+    contextFocus = null;
+  }
+
+  function runMenuAction(action) {
+    var asset = contextAsset;
+    closeContextMenu(false);
+    if (!assetIsCurrent(asset)) return;
+    if (action === "copy") copyPath(asset);
+    else if (action === "tune") tuneAsset(asset);
+    else if (action === "zoom") openLightbox(asset);
+    else if (action === "source") toggleSource(asset);
+  }
+
+  /* ---------------- 操作 ---------------- */
+
+  function postCarefully(method, params, timeout) {
+    return rpc(method, params, timeout).catch(function (err) {
+      throw err;
+    });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () {
+        return legacyCopy(text);
+      });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = el("textarea", { style: { position: "fixed", top: "-2000px", left: "-2000px", opacity: "0" } });
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function copyPath(asset, button) {
+    if (asset._needsMetadata) await hydrateMetadata(asset);
+    if (!assetIsCurrent(asset)) return;
+    if (!asset.path) {
+      toast("该结果未提供文件路径");
+      return;
+    }
+    copyText(asset.path).then(function (ok) {
+      if (!assetIsCurrent(asset)) return;
+      if (ok) {
+        toast("已复制路径");
+        if (button) {
+          var prev = button.textContent;
+          button.textContent = "已复制";
+          setTimeout(function () {
+            if (button.isConnected) button.textContent = prev;
+          }, 1300);
+        }
+      } else {
+        toast("复制失败：" + asset.path);
+      }
+    });
+  }
+
+  function bytesToB64(bytes) {
+    var chunk = 0x8000;
+    var out = "";
+    for (var i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(out);
+  }
+
+  function fileNameFor(asset) {
+    var p = String(asset.path || "").replace(/\\/g, "/");
+    var base = p.split("/").pop();
+    if (base) return base;
+    var ext = EXT_BY_MIME[asset._mime || asset.mimeType] || asset.format || "png";
+    var stem = String(asset.id || Date.now()).replace(/[^\w.-]+/g, "-");
+    return "imagegen-" + stem + "." + ext;
+  }
+
+  function fileUri(fsPath) {
+    if (!fsPath) return "";
+    var p = String(fsPath).replace(/\\/g, "/");
+    var isDrive = /^[A-Za-z]:\//.test(p);
+    var isUnc = p.indexOf("//") === 0;
+    if (!isDrive && !isUnc) return "";
+    var encoded = p.split("/").map(function (segment) {
+      return encodeURIComponent(segment).replace(/%3A/gi, ":");
+    }).join("/");
+    return "file:///" + encoded;
+  }
+
+  function fallbackDownload(asset, filename) {
+    try {
+      var a = el("a", { href: asset._url, download: filename });
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast("已触发浏览器下载");
+    } catch (err) {
+      toast("下载失败：" + errMsg(err));
+    }
+  }
+
+  async function downloadAsset(asset) {
+    if (!assetIsCurrent(asset) || asset._status !== "ready" || !asset._bytes) {
+      toast("图片尚未加载完成");
+      return;
+    }
+    if (asset._needsMetadata) await hydrateMetadata(asset);
+    if (!assetIsCurrent(asset) || asset._status !== "ready" || !asset._bytes) return;
+    var filename = fileNameFor(asset);
+    var mime = asset._mime || asset.mimeType || "image/png";
+    var caps = S.caps || {};
+
+    if (caps.downloadFile) {
+      var uri = fileUri(asset.path) || asset.resourceUri || (RESOURCE_PREFIX + asset.id);
+      var resource = { uri: uri, mimeType: mime, blob: bytesToB64(asset._bytes) };
+      postCarefully("ui/download-file", { contents: [{ type: "resource", resource: resource }] }, 120000)
+        .then(function () {
+          if (assetIsCurrent(asset)) toast("已交给宿主保存：" + filename);
+        })
+        .catch(function (err) {
+          if (!assetIsCurrent(asset) || !asset._url) return;
+          fallbackDownload(asset, filename);
+          if (err) toast("宿主下载失败，已尝试浏览器下载");
+        });
+      return;
+    }
+    fallbackDownload(asset, filename);
+  }
+
+  async function downloadSelected() {
+    var list = S.selected.filter(function (asset) { return assetIsCurrent(asset); });
+    if (!list.length) return;
+    if (list.some(function (asset) { return asset._status !== "ready" || !asset._bytes; })) {
+      toast("所选图片尚未全部加载完成");
+      return;
+    }
+    var contents = list.map(function (asset) {
+      var mime = asset._mime || asset.mimeType || "image/png";
+      var uri = fileUri(asset.path) || asset.resourceUri || (RESOURCE_PREFIX + asset.id);
+      return { type: "resource", resource: { uri: uri, mimeType: mime, blob: bytesToB64(asset._bytes) } };
+    });
+    if (!S.caps || !S.caps.downloadFile) {
+      list.forEach(function (asset) { fallbackDownload(asset, fileNameFor(asset)); });
+      return;
+    }
+    try {
+      await postCarefully("ui/download-file", { contents: contents }, 120000);
+      toast("已交给宿主保存 " + list.length + " 张图片");
+    } catch (err) {
+      if (S.disposed) return;
+      list.forEach(function (asset) {
+        if (assetIsCurrent(asset)) fallbackDownload(asset, fileNameFor(asset));
+      });
+      toast("宿主下载失败，已尝试逐张浏览器下载");
+    }
+  }
+
+  function sendMessage(text, asset) {
+    return rpc("ui/message", { role: "user", content: [{ type: "text", text: text }] }, 20000)
+      .then(function () {
+        if (assetIsCurrent(asset)) toast("已发送到对话");
+      })
+      .catch(function (err) {
+        if (!assetIsCurrent(asset)) return;
+        copyText(text).then(function (ok) {
+          toast(ok ? "宿主未接收消息，微调指令已复制" : "发送失败：" + errMsg(err));
+        });
+      });
+  }
+
+  async function tuneAsset(asset) {
+    if (asset._needsMetadata) await hydrateMetadata(asset);
+    if (!assetIsCurrent(asset)) return;
+    if (!asset.path) {
+      toast("该结果缺少工作区路径，无法精准微调");
+      return;
+    }
+    var info = [];
+    if (asset.width && asset.height) info.push(asset.width + "×" + asset.height);
+    if (asset.format) info.push(String(asset.format).toUpperCase());
+    if (asset.frameCount > 1) info.push(asset.frameCount + " 帧");
+    var text = "请基于这张已生成的图片继续微调（保持主体与关键元素不变）。\n"
+      + "原图路径：" + asset.path + "\n"
+      + (info.length ? "图片信息：" + info.join(" · ") + "\n" : "")
+      + "修改要求：";
+    sendMessage(text, asset);
+  }
+
+  function toggleDisplayMode() {
+    if (!S.initDone) {
+      toast("尚未连接宿主");
+      return;
+    }
+    var target = S.displayMode === "fullscreen" ? "inline" : "fullscreen";
+    rpc("ui/request-display-mode", { mode: target }, 15000)
+      .then(function (res) {
+        if (S.disposed) return;
+        var applied = res && (res.mode === "inline" || res.mode === "fullscreen") ? res.mode : target;
+        S.displayMode = applied;
+        syncDisplayModeButton();
+        sendSizeChanged();
+      })
+      .catch(function (err) {
+        toast("宿主未支持切换显示模式：" + errMsg(err));
+      });
+  }
+
+  function openGallery() {
+    if (!S.initDone) {
+      toast("尚未连接宿主");
+      return;
+    }
+    rpc("tools/call", { name: "open_gallery", arguments: {} }, 30000)
+      .then(function (res) {
+        if (res && res.isError) {
+          toast("打开画廊失败：" + (toolText(res) || "工具返回错误"));
+          return;
+        }
+        toast("正在打开侧栏画廊");
+      })
+      .catch(function (err) {
+        toast("打开画廊失败：" + errMsg(err));
+      });
+  }
+
+  /* ---------------- Lightbox ---------------- */
+
+  var lb = document.getElementById("lb");
+  var lbStage = document.getElementById("lbStage");
+  var lbImg = document.getElementById("lbImg");
+  var lbCap = document.getElementById("lbCap");
+  var lbPct = document.getElementById("lbPct");
+  var lbState = { scale: 1, x: 0, y: 0, drag: null, moved: false };
+
+  function applyLb() {
+    lbImg.style.transform = "translate(" + lbState.x + "px," + lbState.y + "px) scale(" + lbState.scale + ")";
+    lbPct.textContent = Math.round(lbState.scale * 100) + "%";
+  }
+
+  function openLightbox(asset) {
+    if (!assetIsCurrent(asset) || asset._status !== "ready" || !previewSource(asset)) return;
+    lbState.asset = asset;
+    lbImg.src = previewSource(asset);
+    lbImg.alt = "图片预览";
+    lbState.scale = 1;
+    lbState.x = 0;
+    lbState.y = 0;
+    lbState.moved = false;
+    var cap = [];
+    if (asset.width && asset.height) cap.push(asset.width + "×" + asset.height);
+    if (asset.format) cap.push(String(asset.format).toUpperCase());
+    if (asset.frameCount > 1) cap.push(asset.frameCount + " 帧");
+    if (asset.model) cap.push(asset.model);
+    lbCap.textContent = cap.join(" · ");
+    lb.classList.add("open");
+    lb.setAttribute("aria-hidden", "false");
+    applyLb();
+    document.getElementById("lbClose").focus();
+  }
+
+  function closeLightbox() {
+    lbState.drag = null;
+    lbState.asset = null;
+    lbStage.classList.remove("dragging");
+    lb.classList.remove("open");
+    lb.setAttribute("aria-hidden", "true");
+    lbImg.removeAttribute("src");
+  }
+
+  function setScale(next, anchorEvent) {
+    var min = 0.2;
+    var max = 8;
+    var scale = Math.min(max, Math.max(min, next));
+    lbState.scale = scale;
+    if (scale <= 1) {
+      lbState.x = 0;
+      lbState.y = 0;
+    }
+    applyLb();
+    if (anchorEvent) anchorEvent.preventDefault();
+  }
+
+  document.getElementById("lbClose").addEventListener("click", closeLightbox);
+  document.getElementById("lbFit").addEventListener("click", function () {
+    lbState.scale = 1;
+    lbState.x = 0;
+    lbState.y = 0;
+    applyLb();
+  });
+  document.getElementById("lbIn").addEventListener("click", function () {
+    setScale(lbState.scale * 1.25);
+  });
+  document.getElementById("lbOut").addEventListener("click", function () {
+    setScale(lbState.scale / 1.25);
+  });
+
+  lbStage.addEventListener("wheel", function (event) {
+    if (!lb.classList.contains("open")) return;
+    event.preventDefault();
+    var factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+    setScale(lbState.scale * factor);
+  }, { passive: false });
+
+  lbStage.addEventListener("dblclick", function (event) {
+    event.preventDefault();
+    setScale(lbState.scale > 1.2 ? 1 : 2);
+  });
+
+  lbStage.addEventListener("pointerdown", function (event) {
+    if (!lb.classList.contains("open")) return;
+    if (event.button !== undefined && event.button !== 0) return;
+    lbState.drag = { x: event.clientX, y: event.clientY, ox: lbState.x, oy: lbState.y };
+    lbState.moved = false;
+    lbStage.classList.add("dragging");
+    try { lbStage.setPointerCapture(event.pointerId); } catch (err) {}
+  });
+
+  lbStage.addEventListener("pointermove", function (event) {
+    if (!lbState.drag) return;
+    var dx = event.clientX - lbState.drag.x;
+    var dy = event.clientY - lbState.drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) lbState.moved = true;
+    if (lbState.scale > 1) {
+      lbState.x = lbState.drag.ox + dx;
+      lbState.y = lbState.drag.oy + dy;
+      applyLb();
+    }
+  });
+
+  function endDrag(event) {
+    if (!lbState.drag) return;
+    lbState.drag = null;
+    lbStage.classList.remove("dragging");
+    try { lbStage.releasePointerCapture(event.pointerId); } catch (err) {}
+  }
+  lbStage.addEventListener("pointerup", endDrag);
+  lbStage.addEventListener("pointercancel", endDrag);
+
+  lbStage.addEventListener("click", function (event) {
+    if (event.target === lbStage && !lbState.moved) closeLightbox();
+  });
+
+  lb.addEventListener("click", function (event) {
+    if (event.target === lb) closeLightbox();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (!contextMenu.hidden) {
+      if (event.key === "Escape" || event.key === "Tab") {
+        closeContextMenu(event.key === "Escape");
+        if (event.key === "Escape") event.preventDefault();
+        return;
+      }
+      var items = [menuCopy, menuTune, menuZoom, menuSource].filter(function (item) {
+        return !item.hidden && !item.disabled;
+      });
+      var current = items.indexOf(document.activeElement);
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        var next = event.key === "ArrowDown" ? (current + 1) % items.length : (current - 1 + items.length) % items.length;
+        items[next].focus();
+      } else if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        items[event.key === "Home" ? 0 : items.length - 1].focus();
+      }
+      return;
+    }
+    if (!lb.classList.contains("open")) return;
+    if (event.key === "Escape") {
+      closeLightbox();
+    } else if (event.key === "+" || event.key === "=") {
+      setScale(lbState.scale * 1.25);
+    } else if (event.key === "-" || event.key === "_") {
+      setScale(lbState.scale / 1.25);
+    } else if (event.key === "0") {
+      lbState.scale = 1;
+      lbState.x = 0;
+      lbState.y = 0;
+      applyLb();
+    }
+  });
+
+  /* ---------------- 尺寸同步 ---------------- */
+
+  var lastW = 0;
+  var lastH = 0;
+  var sizeTimer = null;
+  var resizeObserver = null;
+
+  function setupResize() {
+    if (resizeObserver || typeof ResizeObserver === "undefined") return;
+    resizeObserver = new ResizeObserver(function () { sendSizeChanged(); });
+    resizeObserver.observe(document.documentElement);
+    resizeObserver.observe(document.body);
+  }
+
+  function sendSizeChanged() {
+    if (!S.initDone || S.disposed) return;
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(function () {
+      var root = document.documentElement;
+      var previous = root.style.height;
+      var h = 0;
+      try {
+        root.style.height = "max-content";
+        h = Math.ceil(root.getBoundingClientRect().height);
+      } finally {
+        root.style.height = previous;
+      }
+      var w = Math.ceil(window.innerWidth || root.getBoundingClientRect().width || 0);
+      if (!h) h = Math.ceil(document.body.scrollHeight);
+      if (h === lastH && w === lastW) return;
+      lastH = h;
+      lastW = w;
+      notify("ui/notifications/size-changed", { width: w, height: h });
+    }, 60);
+  }
+
+  /* ---------------- 启动 ---------------- */
+
+  btnSelectAll.addEventListener("click", selectAllAssets);
+  btnDownload.addEventListener("click", downloadSelected);
+  btnDisplayMode.addEventListener("click", toggleDisplayMode);
+  btnGallery.addEventListener("click", openGallery);
+  menuCopy.addEventListener("click", function () { runMenuAction("copy"); });
+  menuTune.addEventListener("click", function () { runMenuAction("tune"); });
+  menuZoom.addEventListener("click", function () { runMenuAction("zoom"); });
+  menuSource.addEventListener("click", function () { runMenuAction("source"); });
+  document.addEventListener("click", function (event) {
+    if (!contextMenu.hidden && !contextMenu.contains(event.target)) closeContextMenu(false);
+  });
+  window.addEventListener("resize", function () { closeContextMenu(false); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && S.run && S.run.sample) S.run.sample();
+  });
+  window.addEventListener("pagehide", function (event) { if (!event.persisted) cleanup(); });
+  connect();
+})();
+</script>
+</body>
+</html>

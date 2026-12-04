@@ -1,0 +1,53 @@
+{
+  "name": "imagegen-studio",
+  "version": "0.2.8",
+  "description": "在 ZCode 对话里直接出图、改图、做 GIF 动图与 SVG 插画：即时任务卡片逐张显示进度，侧栏画廊支持接口配置、跨会话全局管理与批量导出/删除。",
+  "description_i18n": {
+    "en": "Generate and edit images, GIF animations and SVG art inside ZCode with immediate job cards, per-image progress, gallery-based provider settings, cross-session global management, batch export and deletion.",
+    "zh-CN": "在 ZCode 对话里直接出图、改图、做 GIF 动图与 SVG 插画：即时任务卡片逐张显示进度，侧栏画廊支持接口配置、跨会话全局管理与批量导出/删除。"
+  },
+  "author": {
+    "name": "ImageGen Studio contributors"
+  },
+  "skills": "skills",
+  "hooks": "hooks/hooks.json",
+  "mcpServers": {
+    "imagegen-studio": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/dist/server.mjs"
+      ],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "timeoutMs": 600000,
+      "env": {
+        "ZCODE_WORKSPACE_ROOT": "${ZCODE_PROJECT_DIR}",
+        "ZCODE_PLUGIN_DATA": "${ZCODE_PLUGIN_DATA}",
+        "IMAGEGEN_STUDIO_MAX_CONCURRENCY": "${user_config.maxConcurrency}"
+      }
+    }
+  },
+  "userConfig": {
+    "maxConcurrency": {
+      "type": "string",
+      "default": "4",
+      "title": "最大并发",
+      "description": "可选。单个服务进程内生图、GIF、改图共享的上游请求上限，填 1–4 的整数。默认 4。"
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "imagegen-studio",
+        "title": {
+          "zh-CN": "生图画廊",
+          "en-US": "ImageGen Studio"
+        },
+        "icon": "image",
+        "server": "imagegen-studio",
+        "resourceUri": "ui://imagegen-studio/gallery.html",
+        "availability": "session"
+      }
+    ]
+  }
+}

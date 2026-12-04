@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Private provider settings and credentials
+.env
+.env.*
+!.env.example
+provider.json
+provider.json.bak
+*.dpapi
+
+# Generated artwork and local caches
+generated-images/
+catalog-cache.json
+provider.json.lock
+provider.json.tmp-*
+catalog-cache.json.tmp-*
+
+# Local runtime state
+sessions/
+.cache/
+.zcode/
+private/
+coverage/
+test-results/
+*.jsonl
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.bak

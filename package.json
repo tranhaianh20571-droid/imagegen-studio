@@ -1,0 +1,17 @@
+{
+  "name": "imagegen-studio",
+  "version": "0.2.8",
+  "private": true,
+  "description": "Turn ZCode conversations into an AI image studio: generate, edit, animate, and organize images in one place.",
+  "type": "module",
+  "license": "MIT",
+  "author": "ImageGen Studio contributors",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run build && npm test"
+  }
+}

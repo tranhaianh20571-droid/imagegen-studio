@@ -1,0 +1,19 @@
+{
+  "name": "imagegen-studio-market",
+  "plugins": [
+    {
+      "name": "imagegen-studio",
+      "source": "./",
+      "version": "0.2.8",
+      "displayName": "ImageGen Studio",
+      "displayName_i18n": {
+        "zh-CN": "生图工作室"
+      },
+      "description": "Generate and edit images, GIF animations and SVG art with immediate job cards, per-image progress, gallery provider settings, cross-session global management, batch export and deletion.",
+      "description_i18n": {
+        "zh-CN": "在 ZCode 对话里出图、改图、做 GIF 动图与 SVG 插画：画廊支持接口配置、跨会话全局管理、批量导出与删除。"
+      },
+      "category": "productivity"
+    }
+  ]
+}
